@@ -139,8 +139,11 @@ aggregate_concat() {
 aggregate_diff() {
   local input_dir=$1
 
-  local files
-  mapfile -t files < <(find "$input_dir" -name "*.txt" -type f | sort)
+  # Bash 3.x compatible - no mapfile
+  local files=()
+  while IFS= read -r f; do
+    [[ -n "$f" ]] && files+=("$f")
+  done < <(find "$input_dir" -name "*.txt" -type f | sort)
 
   if [[ ${#files[@]} -lt 2 ]]; then
     echo "Need at least 2 files to diff"

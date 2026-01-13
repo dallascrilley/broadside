@@ -88,9 +88,11 @@ cmd_launch() {
   # Resolve target directory
   target_dir="$(cd "$target_dir" 2>/dev/null && pwd)" || die 1 "Directory not found: $target_dir"
 
-  # Get directories
-  local dirs
-  mapfile -t dirs < <(expand_pattern "$target_dir" "$pattern")
+  # Get directories (bash 3.x compatible - no mapfile)
+  local dirs=()
+  while IFS= read -r dir; do
+    [[ -n "$dir" ]] && dirs+=("$dir")
+  done < <(expand_pattern "$target_dir" "$pattern")
 
   if [[ ${#dirs[@]} -eq 0 ]]; then
     die 1 "No directories found matching pattern in $target_dir"
