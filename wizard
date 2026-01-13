@@ -1,0 +1,159 @@
+#!/bin/bash
+# wizard - Deploy Claude agents across directories in parallel
+# https://github.com/dallascrilley/tmux-wizard
+
+set -euo pipefail
+
+# Resolve script directory (handles symlinks)
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")" && pwd)"
+
+# Source common utilities
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
+
+# Usage
+usage() {
+  cat <<EOF
+${BOLD}wizard${NC} - Deploy Claude agents across directories in parallel
+
+${BOLD}USAGE${NC}
+  wizard [flags] <command> [args]
+
+${BOLD}COMMANDS${NC}
+  launch [dir]          Spawn Claude in directories (default: subdirs of cwd)
+  broadcast <prompt>    Send prompt to all Claude panes
+  capture              Capture output from all panes
+  status               Show pane status (idle/busy)
+  wait                 Block until all panes are idle
+  recipe               Manage saved workflows
+  aggregate            Combine outputs into summary
+  kill                 Kill the wizard session
+
+${BOLD}FLAGS${NC}
+  -h, --help           Show this help
+  --version            Show version
+  -v, --verbose        Verbose output
+  -q, --quiet          Suppress non-essential output
+  --no-color           Disable colors
+
+${BOLD}EXAMPLES${NC}
+  wizard launch                              # Claude in each subdirectory
+  wizard launch --pattern 'packages/*'       # Claude in matching dirs
+  wizard broadcast "Create README.md"        # Send to all panes
+  wizard status --watch                      # Monitor progress
+  wizard wait && wizard capture              # Wait then capture output
+
+${BOLD}QUICK START${NC}
+  cd ~/projects
+  wizard launch --model haiku
+  wizard broadcast "Check if README.md exists. If not, create one."
+  wizard wait
+  wizard capture
+
+Run 'wizard <command> --help' for command-specific help.
+EOF
+}
+
+# Version
+version() {
+  echo "wizard $WIZARD_VERSION"
+}
+
+# Main
+main() {
+  # Handle no args
+  if [[ $# -eq 0 ]]; then
+    usage
+    exit 0
+  fi
+
+  # Parse global flags first
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      --version)
+        version
+        exit 0
+        ;;
+      -v|--verbose)
+        VERBOSE=true
+        export VERBOSE
+        shift
+        ;;
+      -q|--quiet)
+        QUIET=true
+        export QUIET
+        shift
+        ;;
+      --no-color)
+        RED='' GREEN='' YELLOW='' BLUE='' CYAN='' BOLD='' DIM='' NC=''
+        export RED GREEN YELLOW BLUE CYAN BOLD DIM NC
+        shift
+        ;;
+      -*)
+        die 2 "Unknown flag: $1. Run 'wizard --help' for usage."
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
+
+  # Get command
+  if [[ $# -eq 0 ]]; then
+    usage
+    exit 0
+  fi
+
+  local cmd=$1
+  shift
+
+  # Check dependencies
+  check_tmux
+
+  # Dispatch to command
+  case $cmd in
+    launch)
+      check_claude
+      source "$SCRIPT_DIR/commands/launch.sh"
+      cmd_launch "$@"
+      ;;
+    broadcast)
+      source "$SCRIPT_DIR/commands/broadcast.sh"
+      cmd_broadcast "$@"
+      ;;
+    capture)
+      source "$SCRIPT_DIR/commands/capture.sh"
+      cmd_capture "$@"
+      ;;
+    status)
+      source "$SCRIPT_DIR/commands/status.sh"
+      cmd_status "$@"
+      ;;
+    wait)
+      source "$SCRIPT_DIR/commands/wait.sh"
+      cmd_wait "$@"
+      ;;
+    recipe)
+      source "$SCRIPT_DIR/commands/recipe.sh"
+      cmd_recipe "$@"
+      ;;
+    aggregate)
+      check_claude
+      source "$SCRIPT_DIR/commands/aggregate.sh"
+      cmd_aggregate "$@"
+      ;;
+    kill)
+      source "$SCRIPT_DIR/commands/kill.sh"
+      cmd_kill "$@"
+      ;;
+    *)
+      die 2 "Unknown command: $cmd. Run 'wizard --help' for usage."
+      ;;
+  esac
+}
+
+main "$@"

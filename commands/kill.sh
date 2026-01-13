@@ -1,0 +1,72 @@
+#!/bin/bash
+# wizard kill - Kill the wizard session
+
+cmd_kill_usage() {
+  cat <<EOF
+${BOLD}wizard kill${NC} - Kill the wizard session
+
+${BOLD}USAGE${NC}
+  wizard kill [flags]
+
+${BOLD}FLAGS${NC}
+  -y, --yes            Skip confirmation
+  -h, --help           Show this help
+
+${BOLD}EXAMPLES${NC}
+  wizard kill          # Kill with confirmation
+  wizard kill -y       # Kill without confirmation
+EOF
+}
+
+cmd_kill() {
+  local skip_confirm=false
+
+  # Parse flags
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      -h|--help)
+        cmd_kill_usage
+        exit 0
+        ;;
+      -y|--yes)
+        skip_confirm=true
+        shift
+        ;;
+      -*)
+        die 2 "Unknown flag: $1. Run 'wizard kill --help' for usage."
+        ;;
+      *)
+        shift
+        ;;
+    esac
+  done
+
+  if ! has_wizard_session; then
+    log_info "No wizard session active"
+    exit 0
+  fi
+
+  local session
+  session=$(get_wizard_session)
+
+  # Get pane count
+  local pane_count
+  pane_count=$(tmux list-panes -t "$session" 2>/dev/null | wc -l | tr -d ' ')
+
+  echo -e "Session: ${CYAN}$session${NC} ($pane_count panes)"
+  echo ""
+
+  if [[ "$skip_confirm" != "true" ]] && [[ -t 0 ]]; then
+    read -rp "Kill this session? [y/N] " confirm
+    if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+      log_info "Cancelled"
+      exit 0
+    fi
+  fi
+
+  tmux kill-session -t "$session"
+  log_success "Killed session: $session"
+
+  # Clean up config
+  rm -f "$CONFIG_DIR/current-session.json"
+}

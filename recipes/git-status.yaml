@@ -1,0 +1,16 @@
+# Wizard Recipe: git-status
+# Check git status across all projects
+
+name: git-status
+description: Check git status, uncommitted changes, branch info
+model: haiku
+directory: .
+pattern: ""
+prompt: |
+  Check the git status of this project:
+  1. Current branch name
+  2. Any uncommitted changes
+  3. Commits ahead/behind remote
+  4. Any stashed changes
+
+  Provide a one-line summary of the repo state.

@@ -1,0 +1,151 @@
+# tmux-wizard
+
+Deploy Claude agents across your codebase in parallel.
+
+```bash
+wizard launch ~/projects --model haiku
+wizard broadcast "Create README.md if missing"
+wizard wait && wizard capture
+```
+
+## What is this?
+
+tmux-wizard lets you spawn Claude CLI instances across multiple directories simultaneously. Run the same prompt across 6 projects at once, capture all outputs, and aggregate results.
+
+**Use cases:**
+
+- Generate READMEs across all your repos
+- Audit dependencies in parallel
+- Check git status everywhere
+- Run security scans across projects
+- Any bulk AI-powered operation
+
+## Requirements
+
+- [tmux](https://github.com/tmux/tmux) — Terminal multiplexer
+- [Claude CLI](https://claude.ai/download) — Anthropic's CLI for Claude
+
+## Installation
+
+```bash
+git clone https://github.com/dallascrilley/tmux-wizard.git
+cd tmux-wizard
+./install.sh
+```
+
+This installs `wizard` to `~/.local/bin/` and copies built-in recipes to `~/.config/tmux-wizard/recipes/`.
+
+## Quick Start
+
+```bash
+# Launch Claude in each subdirectory
+cd ~/projects
+wizard launch
+
+# Send a prompt to ALL panes simultaneously
+wizard broadcast "Check if this project has a README. If not, create one."
+
+# Wait for all Claude instances to finish
+wizard wait
+
+# Capture outputs
+wizard capture
+
+# Get a summary
+wizard aggregate --format summary
+```
+
+See [QUICKSTART.md](QUICKSTART.md) for more examples.
+
+## Commands
+
+| Command                     | Description                  |
+| --------------------------- | ---------------------------- |
+| `wizard launch [dir]`       | Spawn Claude in directories  |
+| `wizard broadcast <prompt>` | Send prompt to all panes     |
+| `wizard capture`            | Capture output from panes    |
+| `wizard status`             | Show pane status (idle/busy) |
+| `wizard wait`               | Block until all panes idle   |
+| `wizard recipe`             | Manage saved workflows       |
+| `wizard aggregate`          | Combine outputs              |
+| `wizard kill`               | Kill wizard session          |
+
+Run `wizard <command> --help` for detailed usage.
+
+## Recipes
+
+Save and replay common workflows:
+
+```bash
+# List available recipes
+wizard recipe list
+
+# Run a built-in recipe
+wizard recipe run readme-check
+
+# Save your current session as a recipe
+wizard recipe save my-workflow
+```
+
+**Built-in recipes:**
+
+- `readme-check` — Create missing README files
+- `dep-audit` — Check for outdated/vulnerable dependencies
+- `git-status` — Check git status across repos
+
+## Models
+
+Choose the right model for your task:
+
+```bash
+wizard launch --model haiku   # Fast, cheap (default)
+wizard launch --model sonnet  # Balanced
+wizard launch --model opus    # Most capable
+```
+
+## Configuration
+
+Environment variables:
+
+- `WIZARD_MODEL` — Default model (default: `haiku`)
+- `WIZARD_MAX_PANES` — Maximum panes (default: `6`)
+- `WIZARD_RECIPES_DIR` — Recipe directory
+
+## Examples
+
+### Generate documentation across repos
+
+```bash
+cd ~/projects
+wizard launch --model haiku
+wizard broadcast "Analyze this codebase and create a comprehensive README.md"
+wizard wait --timeout 600
+wizard capture -o ./docs-output
+```
+
+### Security audit
+
+```bash
+wizard launch --pattern 'apps/*' --model sonnet
+wizard broadcast "Perform a security audit. Check for: hardcoded secrets, SQL injection, XSS vulnerabilities."
+wizard wait
+wizard aggregate --format summary -o security-report.md
+```
+
+### Morning standup prep
+
+```bash
+wizard recipe run git-status
+# Shows uncommitted work, branch status across all projects
+```
+
+## How it works
+
+1. **Launch** creates a tmux session with one pane per directory, each running `claude`
+2. **Broadcast** uses tmux synchronized-panes to send input to all panes at once
+3. **Capture** grabs each pane's scrollback buffer
+4. **Aggregate** optionally uses Claude to summarize results
+
+## License
+
+MIT

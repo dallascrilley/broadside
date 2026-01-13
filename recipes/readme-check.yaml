@@ -1,0 +1,16 @@
+# Wizard Recipe: readme-check
+# Check and create README files across projects
+
+name: readme-check
+description: Check if README.md exists, create if missing
+model: haiku
+directory: .
+pattern: ""
+prompt: |
+  Check if this project has a README.md file.
+  If it doesn't exist, create one with:
+  - Project name (from package.json or directory name)
+  - Brief description
+  - Installation instructions
+  - Basic usage
+  If README.md exists, confirm it's present and summarize its contents briefly.

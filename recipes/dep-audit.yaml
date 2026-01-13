@@ -1,0 +1,16 @@
+# Wizard Recipe: dep-audit
+# Audit dependencies for security and updates
+
+name: dep-audit
+description: Check for outdated/vulnerable dependencies
+model: haiku
+directory: .
+pattern: ""
+prompt: |
+  Analyze this project's dependencies:
+  1. Check for outdated packages (npm outdated / pip list --outdated)
+  2. Run security audit (npm audit / pip-audit)
+  3. Identify any deprecated packages
+  4. Suggest critical updates
+
+  Provide a brief summary of findings and recommended actions.
