@@ -115,10 +115,7 @@ cmd_launch() {
   tmux kill-session -t "$session_name" 2>/dev/null || true
 
   # Build claude command with model
-  local claude_cmd="claude"
-  if [[ "$model" != "sonnet" ]]; then
-    claude_cmd="claude --model claude-3-5-$model-latest"
-  fi
+  local claude_cmd="claude --model $model"
 
   # Create session with first directory
   local first_dir="${dirs[0]}"

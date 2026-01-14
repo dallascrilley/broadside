@@ -49,7 +49,7 @@ shellcheck wizard lib/common.sh commands/*.sh
 - **tmux session naming:** Sessions are prefixed `wizard-` followed by the parent directory name
 - **Synchronized panes:** Enabled by default so broadcast reaches all panes
 - **Idle detection:** Checks pane scrollback for prompt indicators (`>`, `$`, `Human:`)
-- **Model flag:** Passed to Claude CLI as `--model claude-3-5-{model}-latest`
+- **Model flag:** Passed to Claude CLI as `--model {model}` (haiku/sonnet/opus)
 
 ## Exit Codes
 
