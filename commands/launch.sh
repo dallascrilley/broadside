@@ -36,6 +36,8 @@ cmd_launch() {
   local target_dir="."
   local pattern=""
   local model="$DEFAULT_MODEL"
+  local provider_override=""
+  local provider="$DEFAULT_PROVIDER"
   local max_panes="$DEFAULT_MAX_PANES"
   local sync=true
   local attach=true
@@ -54,6 +56,27 @@ cmd_launch() {
       -m|--model)
         model="$2"
         shift 2
+        ;;
+      --codex)
+        if [[ -n "$provider_override" && "$provider_override" != "codex" ]]; then
+          die 2 "Only one provider flag may be set."
+        fi
+        provider_override="codex"
+        shift
+        ;;
+      --gemini)
+        if [[ -n "$provider_override" && "$provider_override" != "gemini" ]]; then
+          die 2 "Only one provider flag may be set."
+        fi
+        provider_override="gemini"
+        shift
+        ;;
+      --opencode)
+        if [[ -n "$provider_override" && "$provider_override" != "opencode" ]]; then
+          die 2 "Only one provider flag may be set."
+        fi
+        provider_override="opencode"
+        shift
         ;;
       --max)
         max_panes="$2"
@@ -77,13 +100,18 @@ cmd_launch() {
     esac
   done
 
-  # Validate model
-  case $model in
-    haiku|sonnet|opus) ;;
-    *)
+  if [[ -n "$provider_override" ]]; then
+    provider="$provider_override"
+  fi
+
+  check_provider "$provider"
+
+  if ! validate_model_for_provider "$provider" "$model"; then
+    if [[ "$provider" == "claude" ]]; then
       die 2 "Invalid model: $model. Must be haiku, sonnet, or opus."
-      ;;
-  esac
+    fi
+    die 2 "Invalid model: $model."
+  fi
 
   # Resolve target directory
   target_dir="$(cd "$target_dir" 2>/dev/null && pwd)" || die 1 "Directory not found: $target_dir"
@@ -114,19 +142,20 @@ cmd_launch() {
   # Kill existing session if present
   tmux kill-session -t "$session_name" 2>/dev/null || true
 
-  # Build claude command with model
-  local claude_cmd="claude --model $model"
+  # Build provider command with model
+  local provider_cmd
+  provider_cmd="$(build_provider_command "$provider" "$model")" || die 1 "Failed to build provider command."
 
   # Create session with first directory
   local first_dir="${dirs[0]}"
   log_verbose "Creating session in: $first_dir"
-  tmux new-session -d -s "$session_name" -c "$first_dir" "$claude_cmd"
+  tmux new-session -d -s "$session_name" -c "$first_dir" "$provider_cmd"
 
   # Add panes for remaining directories
   for ((i = 1; i < ${#dirs[@]}; i++)); do
     local dir="${dirs[$i]}"
     log_verbose "Adding pane: $dir"
-    tmux split-window -t "$session_name" -c "$dir" "$claude_cmd"
+    tmux split-window -t "$session_name" -c "$dir" "$provider_cmd"
     tmux select-layout -t "$session_name" tiled
   done
 

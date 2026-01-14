@@ -118,7 +118,6 @@ main() {
   # Dispatch to command
   case $cmd in
     launch)
-      check_claude
       source "$SCRIPT_DIR/commands/launch.sh"
       cmd_launch "$@"
       ;;
