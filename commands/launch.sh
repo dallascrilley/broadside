@@ -1,9 +1,9 @@
 #!/bin/bash
-# wizard launch - Spawn Claude in directories
+# wizard launch - Spawn a model provider in directories
 
 cmd_launch_usage() {
   cat <<EOF
-${BOLD}wizard launch${NC} - Spawn Claude in multiple directories
+${BOLD}wizard launch${NC} - Spawn a model provider in multiple directories
 
 ${BOLD}USAGE${NC}
   wizard launch [directory] [flags]
@@ -13,7 +13,10 @@ ${BOLD}ARGS${NC}
 
 ${BOLD}FLAGS${NC}
   -p, --pattern <glob>  Directory pattern (e.g., 'packages/*')
-  -m, --model <model>   Claude model: haiku, sonnet, opus (default: haiku)
+  -m, --model <model>   Model name (provider-specific) (default: haiku for claude)
+  --codex               Use Codex provider
+  --gemini              Use Gemini provider
+  --opencode            Use OpenCode provider
   --max <n>             Maximum panes (default: 8, or WIZARD_MAX_PANES)
   --no-sync             Don't enable synchronized panes
   --no-attach           Don't attach to session after creating
@@ -23,12 +26,14 @@ ${BOLD}EXAMPLES${NC}
   wizard launch                              # Subdirs of cwd
   wizard launch ~/projects                   # Subdirs of ~/projects
   wizard launch --pattern 'apps/*'           # Only apps/*
+  wizard launch --codex --model gpt-4.1       # Use Codex provider
+  wizard launch --gemini --model gemini-1.5-pro
+  wizard launch --opencode --model opencode-1
   wizard launch --model opus --max 4         # 4 panes with Opus
 
 ${BOLD}MODELS${NC}
-  haiku   Fast, cheap - good for bulk operations (default)
-  sonnet  Balanced - general purpose
-  opus    Most capable - complex tasks
+  For provider=claude: haiku, sonnet, opus
+  For other providers: pass that provider's model name (e.g., gpt-4.1, gemini-1.5-pro)
 EOF
 }
 
@@ -36,6 +41,9 @@ cmd_launch() {
   local target_dir="."
   local pattern=""
   local model="$DEFAULT_MODEL"
+  local model_override=false
+  local provider_override=""
+  local provider="$DEFAULT_PROVIDER"
   local max_panes="$DEFAULT_MAX_PANES"
   local sync=true
   local attach=true
@@ -48,14 +56,39 @@ cmd_launch() {
         exit 0
         ;;
       -p|--pattern)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         pattern="$2"
         shift 2
         ;;
       -m|--model)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         model="$2"
+        model_override=true
         shift 2
         ;;
+      --codex)
+        if [[ -n "$provider_override" && "$provider_override" != "codex" ]]; then
+          die 2 "Only one provider flag may be set."
+        fi
+        provider_override="codex"
+        shift
+        ;;
+      --gemini)
+        if [[ -n "$provider_override" && "$provider_override" != "gemini" ]]; then
+          die 2 "Only one provider flag may be set."
+        fi
+        provider_override="gemini"
+        shift
+        ;;
+      --opencode)
+        if [[ -n "$provider_override" && "$provider_override" != "opencode" ]]; then
+          die 2 "Only one provider flag may be set."
+        fi
+        provider_override="opencode"
+        shift
+        ;;
       --max)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         max_panes="$2"
         shift 2
         ;;
@@ -77,16 +110,25 @@ cmd_launch() {
     esac
   done
 
-  # Validate model
-  case $model in
-    haiku|sonnet|opus) ;;
-    *)
+  if [[ -n "$provider_override" ]]; then
+    provider="$provider_override"
+  fi
+
+  if [[ "$provider" != "claude" ]] && [[ "$model_override" != "true" ]] && [[ -z "${WIZARD_MODEL:-}" ]]; then
+    die 2 "Model required for provider '$provider'. Provide --model <name>."
+  fi
+
+  check_provider "$provider"
+
+  if ! validate_model_for_provider "$provider" "$model"; then
+    if [[ "$provider" == "claude" ]]; then
       die 2 "Invalid model: $model. Must be haiku, sonnet, or opus."
-      ;;
-  esac
+    fi
+    die 2 "Invalid model: $model."
+  fi
 
   # Resolve target directory
-  target_dir="$(cd "$target_dir" 2>/dev/null && pwd)" || die 1 "Directory not found: $target_dir"
+  target_dir="$(cd "$target_dir" >/dev/null 2>&1 && pwd)" || die 1 "Directory not found: $target_dir"
 
   # Get directories (bash 3.x compatible - no mapfile)
   local dirs=()
@@ -114,19 +156,20 @@ cmd_launch() {
   # Kill existing session if present
   tmux kill-session -t "$session_name" 2>/dev/null || true
 
-  # Build claude command with model
-  local claude_cmd="claude --model $model"
+  # Build provider command with model
+  local provider_cmd
+  provider_cmd="$(build_provider_command "$provider" "$model")" || die 1 "Failed to build provider command."
 
   # Create session with first directory
   local first_dir="${dirs[0]}"
   log_verbose "Creating session in: $first_dir"
-  tmux new-session -d -s "$session_name" -c "$first_dir" "$claude_cmd"
+  tmux new-session -d -s "$session_name" -c "$first_dir" "$provider_cmd"
 
   # Add panes for remaining directories
   for ((i = 1; i < ${#dirs[@]}; i++)); do
     local dir="${dirs[$i]}"
     log_verbose "Adding pane: $dir"
-    tmux split-window -t "$session_name" -c "$dir" "$claude_cmd"
+    tmux split-window -t "$session_name" -c "$dir" "$provider_cmd"
     tmux select-layout -t "$session_name" tiled
   done
 
@@ -143,6 +186,7 @@ cmd_launch() {
   cat > "$CONFIG_DIR/current-session.json" <<EOF
 {
   "session": "$session_name",
+  "provider": "$provider",
   "model": "$model",
   "directories": $(printf '%s\n' "${dirs[@]}" | jq -R . | jq -s .),
   "sync": $sync,
@@ -153,8 +197,9 @@ EOF
   # Output
   log_success "Created session '${CYAN}$session_name${NC}' with ${#dirs[@]} panes"
   echo ""
-  echo -e "  ${DIM}Model:${NC} $model"
-  echo -e "  ${DIM}Sync:${NC}  $( $sync && echo 'ON (commands go to all panes)' || echo 'OFF' )"
+  echo -e "  ${DIM}Provider:${NC} $provider"
+  echo -e "  ${DIM}Model:${NC}    $model"
+  echo -e "  ${DIM}Sync:${NC}     $( $sync && echo 'ON (commands go to all panes)' || echo 'OFF' )"
   echo ""
   echo -e "  ${DIM}Directories:${NC}"
   for dir in "${dirs[@]}"; do

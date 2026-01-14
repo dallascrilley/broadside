@@ -158,6 +158,16 @@ wizard launch --model haiku   # Default, good for most bulk ops
 wizard launch --model opus    # For complex tasks
 ```
 
+### Provider Selection
+
+By default, `wizard launch` runs Claude CLI (`claude`). You can select a different provider:
+
+```bash
+wizard launch --codex --model gpt-4.1
+wizard launch --gemini --model gemini-1.5-pro
+wizard launch --opencode --model opencode-1
+```
+
 ### Pattern Matching
 
 Target specific directories:

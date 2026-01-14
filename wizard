@@ -1,11 +1,11 @@
 #!/bin/bash
-# wizard - Deploy Claude agents across directories in parallel
+# wizard - Deploy AI agents across directories in parallel
 # https://github.com/dallascrilley/tmux-wizard
 
 set -eo pipefail
 
 # Resolve script directory (handles symlinks)
-SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")" >/dev/null 2>&1 && pwd)"
 
 # Source common utilities
 # shellcheck source=lib/common.sh
@@ -14,16 +14,17 @@ source "$SCRIPT_DIR/lib/common.sh"
 # Usage
 usage() {
   cat <<EOF
-${BOLD}wizard${NC} - Deploy Claude agents across directories in parallel
+${BOLD}wizard${NC} - Deploy AI agents across directories in parallel
 
 ${BOLD}USAGE${NC}
   wizard [flags] <command> [args]
 
 ${BOLD}COMMANDS${NC}
-  launch [dir]          Spawn Claude in directories (default: subdirs of cwd)
-  broadcast <prompt>    Send prompt to all Claude panes
+  launch [dir]          Spawn a provider in directories (default: subdirs of cwd)
+  broadcast <prompt>    Send prompt to all panes
   capture              Capture output from all panes
   status               Show pane status (idle/busy)
+  monitor              Live dashboard view of all panes
   wait                 Block until all panes are idle
   recipe               Manage saved workflows
   aggregate            Combine outputs into summary
@@ -37,8 +38,11 @@ ${BOLD}FLAGS${NC}
   --no-color           Disable colors
 
 ${BOLD}EXAMPLES${NC}
-  wizard launch                              # Claude in each subdirectory
-  wizard launch --pattern 'packages/*'       # Claude in matching dirs
+  wizard launch                              # Provider in each subdirectory
+  wizard launch --pattern 'packages/*'       # Provider in matching dirs
+  wizard launch --codex --model gpt-4.1       # Use Codex provider
+  wizard launch --gemini --model gemini-1.5-pro
+  wizard launch --opencode --model opencode-1
   wizard broadcast "Create README.md"        # Send to all panes
   wizard status --watch                      # Monitor progress
   wizard wait && wizard capture              # Wait then capture output
@@ -117,7 +121,6 @@ main() {
   # Dispatch to command
   case $cmd in
     launch)
-      check_claude
       source "$SCRIPT_DIR/commands/launch.sh"
       cmd_launch "$@"
       ;;
@@ -132,6 +135,10 @@ main() {
     status)
       source "$SCRIPT_DIR/commands/status.sh"
       cmd_status "$@"
+      ;;
+    monitor)
+      source "$SCRIPT_DIR/commands/monitor.sh"
+      cmd_monitor "$@"
       ;;
     wait)
       source "$SCRIPT_DIR/commands/wait.sh"

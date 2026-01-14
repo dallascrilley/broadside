@@ -3,7 +3,7 @@
 
 cmd_status_usage() {
   cat <<EOF
-${BOLD}wizard status${NC} - Show status of all Claude panes
+${BOLD}wizard status${NC} - Show status of all panes
 
 ${BOLD}USAGE${NC}
   wizard status [flags]
@@ -20,7 +20,7 @@ ${BOLD}EXAMPLES${NC}
 
 ${BOLD}STATUS INDICATORS${NC}
   ${GREEN}●${NC} idle     Pane is waiting for input
-  ${YELLOW}●${NC} busy     Claude is processing
+  ${YELLOW}●${NC} busy     Provider is processing
   ${RED}●${NC} exited   Process has exited
 EOF
 }
@@ -34,8 +34,8 @@ detect_pane_status() {
   local pane_info
   pane_info=$(tmux display-message -t "$pane_id" -p '#{pane_pid}|#{pane_current_command}')
 
-  local pane_pid pane_cmd
-  IFS='|' read -r pane_pid pane_cmd <<< "$pane_info"
+  local pane_pid _
+  IFS='|' read -r pane_pid _ <<< "$pane_info"
 
   # Check if process is still running
   if ! kill -0 "$pane_pid" 2>/dev/null; then

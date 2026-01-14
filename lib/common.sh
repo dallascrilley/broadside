@@ -1,11 +1,13 @@
 #!/bin/bash
 # Common utilities for tmux-wizard
+# shellcheck disable=SC2034
 
 # Version
 export WIZARD_VERSION="1.0.0"
 
 # Defaults (exported for subcommands)
 export DEFAULT_MODEL="${WIZARD_MODEL:-haiku}"
+export DEFAULT_PROVIDER="${WIZARD_PROVIDER:-claude}"
 export DEFAULT_MAX_PANES="${WIZARD_MAX_PANES:-8}"
 RECIPES_DIR="${WIZARD_RECIPES_DIR:-$HOME/.config/tmux-wizard/recipes}"
 CONFIG_DIR="${HOME}/.config/tmux-wizard"
@@ -72,6 +74,59 @@ check_tmux() {
   fi
 }
 
+is_valid_claude_model() {
+  case $1 in
+    haiku|sonnet|opus) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+validate_model_for_provider() {
+  local provider=$1
+  local model=$2
+
+  if [[ "$provider" == "claude" ]]; then
+    is_valid_claude_model "$model"
+  else
+    return 0
+  fi
+}
+
+build_provider_command() {
+  local provider=$1
+  local model=$2
+
+  case $provider in
+    claude) echo "claude --model $model" ;;
+    codex) echo "codex --model $model" ;;
+    gemini) echo "gemini --model $model" ;;
+    opencode) echo "opencode --model $model" ;;
+    *) return 1 ;;
+  esac
+}
+
+check_provider() {
+  local provider=$1
+
+  case $provider in
+    claude)
+      check_claude
+      ;;
+    codex)
+      command -v codex &>/dev/null || die 3 "Codex CLI not found. Ensure 'codex' is on PATH."
+      ;;
+    gemini)
+      command -v gemini &>/dev/null || die 3 "Gemini CLI not found. Ensure 'gemini' is on PATH."
+      ;;
+    opencode)
+      command -v opencode &>/dev/null || die 3 "OpenCode CLI not found. Ensure 'opencode' is on PATH."
+      ;;
+    *)
+      die 2 "Invalid provider: $provider. Must be claude, codex, gemini, or opencode."
+      ;;
+  esac
+}
+
 # Get current wizard session name
 get_wizard_session() {
   local sessions
@@ -108,7 +163,7 @@ expand_pattern() {
   else
     # Glob pattern
     local expanded=()
-    cd "$base_dir" || return 1
+    cd "$base_dir" >/dev/null 2>&1 || return 1
     for d in $pattern; do
       [[ -d "$d" ]] && expanded+=("$base_dir/$d")
     done
