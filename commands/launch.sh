@@ -172,6 +172,7 @@ cmd_launch() {
   cat > "$CONFIG_DIR/current-session.json" <<EOF
 {
   "session": "$session_name",
+  "provider": "$provider",
   "model": "$model",
   "directories": $(printf '%s\n' "${dirs[@]}" | jq -R . | jq -s .),
   "sync": $sync,
@@ -182,8 +183,9 @@ EOF
   # Output
   log_success "Created session '${CYAN}$session_name${NC}' with ${#dirs[@]} panes"
   echo ""
-  echo -e "  ${DIM}Model:${NC} $model"
-  echo -e "  ${DIM}Sync:${NC}  $( $sync && echo 'ON (commands go to all panes)' || echo 'OFF' )"
+  echo -e "  ${DIM}Provider:${NC} $provider"
+  echo -e "  ${DIM}Model:${NC}    $model"
+  echo -e "  ${DIM}Sync:${NC}     $( $sync && echo 'ON (commands go to all panes)' || echo 'OFF' )"
   echo ""
   echo -e "  ${DIM}Directories:${NC}"
   for dir in "${dirs[@]}"; do
