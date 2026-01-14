@@ -6,7 +6,7 @@ export WIZARD_VERSION="1.0.0"
 
 # Defaults (exported for subcommands)
 export DEFAULT_MODEL="${WIZARD_MODEL:-haiku}"
-export DEFAULT_MAX_PANES="${WIZARD_MAX_PANES:-6}"
+export DEFAULT_MAX_PANES="${WIZARD_MAX_PANES:-8}"
 RECIPES_DIR="${WIZARD_RECIPES_DIR:-$HOME/.config/tmux-wizard/recipes}"
 CONFIG_DIR="${HOME}/.config/tmux-wizard"
 SESSION_PREFIX="wizard"

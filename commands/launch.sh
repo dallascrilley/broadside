@@ -14,7 +14,7 @@ ${BOLD}ARGS${NC}
 ${BOLD}FLAGS${NC}
   -p, --pattern <glob>  Directory pattern (e.g., 'packages/*')
   -m, --model <model>   Claude model: haiku, sonnet, opus (default: haiku)
-  --max <n>             Maximum panes (default: 6)
+  --max <n>             Maximum panes (default: 8, or WIZARD_MAX_PANES)
   --no-sync             Don't enable synchronized panes
   --no-attach           Don't attach to session after creating
   -h, --help            Show this help

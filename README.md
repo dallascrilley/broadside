@@ -108,7 +108,7 @@ wizard launch --model opus    # Most capable
 Environment variables:
 
 - `WIZARD_MODEL` — Default model (default: `haiku`)
-- `WIZARD_MAX_PANES` — Maximum panes (default: `6`)
+- `WIZARD_MAX_PANES` — Maximum panes (default: `8`)
 - `WIZARD_RECIPES_DIR` — Recipe directory
 
 ## Examples
