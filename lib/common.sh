@@ -48,7 +48,7 @@ log_error() {
 }
 
 log_verbose() {
-  [[ "$VERBOSE" == "true" ]] && echo -e "${DIM}$*${NC}"
+  [[ "$VERBOSE" == "true" ]] && echo -e "${DIM}$*${NC}" || true
 }
 
 # Error exit with code
@@ -103,8 +103,8 @@ expand_pattern() {
   local pattern=$2
 
   if [[ -z "$pattern" ]]; then
-    # Default: immediate subdirectories
-    find "$base_dir" -maxdepth 1 -type d ! -name '.' ! -name '.*' | sort
+    # Default: immediate subdirectories (mindepth 1 excludes base dir)
+    find "$base_dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | sort
   else
     # Glob pattern
     local expanded=()

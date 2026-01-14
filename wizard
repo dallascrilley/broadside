@@ -2,7 +2,7 @@
 # wizard - Deploy Claude agents across directories in parallel
 # https://github.com/dallascrilley/tmux-wizard
 
-set -euo pipefail
+set -eo pipefail
 
 # Resolve script directory (handles symlinks)
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")" && pwd)"

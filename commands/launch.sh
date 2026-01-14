@@ -112,10 +112,7 @@ cmd_launch() {
   local session_name="${SESSION_PREFIX}-${base_name}"
 
   # Kill existing session if present
-  if tmux has-session -t "$session_name" 2>/dev/null; then
-    log_verbose "Killing existing session: $session_name"
-    tmux kill-session -t "$session_name"
-  fi
+  tmux kill-session -t "$session_name" 2>/dev/null || true
 
   # Build claude command with model
   local claude_cmd="claude"
