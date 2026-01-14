@@ -25,6 +25,16 @@ tmux-wizard lets you spawn Claude CLI instances across multiple directories simu
 - [tmux](https://github.com/tmux/tmux) — Terminal multiplexer
 - [Claude CLI](https://claude.ai/download) — Anthropic's CLI for Claude
 
+## Providers
+
+By default, `wizard launch` runs `claude` in each pane. You can select a different provider:
+
+```bash
+wizard launch --codex --model gpt-4.1
+wizard launch --gemini --model gemini-1.5-pro
+wizard launch --opencode --model opencode-1
+```
+
 ## Installation
 
 ```bash
