@@ -24,6 +24,7 @@ ${BOLD}COMMANDS${NC}
   broadcast <prompt>    Send prompt to all Claude panes
   capture              Capture output from all panes
   status               Show pane status (idle/busy)
+  monitor              Live dashboard view of all panes
   wait                 Block until all panes are idle
   recipe               Manage saved workflows
   aggregate            Combine outputs into summary
@@ -132,6 +133,10 @@ main() {
     status)
       source "$SCRIPT_DIR/commands/status.sh"
       cmd_status "$@"
+      ;;
+    monitor)
+      source "$SCRIPT_DIR/commands/monitor.sh"
+      cmd_monitor "$@"
       ;;
     wait)
       source "$SCRIPT_DIR/commands/wait.sh"
