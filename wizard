@@ -40,6 +40,9 @@ ${BOLD}FLAGS${NC}
 ${BOLD}EXAMPLES${NC}
   wizard launch                              # Provider in each subdirectory
   wizard launch --pattern 'packages/*'       # Provider in matching dirs
+  wizard launch --codex --model gpt-4.1       # Use Codex provider
+  wizard launch --gemini --model gemini-1.5-pro
+  wizard launch --opencode --model opencode-1
   wizard broadcast "Create README.md"        # Send to all panes
   wizard status --watch                      # Monitor progress
   wizard wait && wizard capture              # Wait then capture output
