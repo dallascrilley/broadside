@@ -210,7 +210,7 @@ recipe_run() {
 
   # Source and run launch command
   local script_dir
-  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
   source "$script_dir/commands/launch.sh"
   cmd_launch "${launch_args[@]}"
 

@@ -3,7 +3,7 @@
 
 cmd_status_usage() {
   cat <<EOF
-${BOLD}wizard status${NC} - Show status of all Claude panes
+${BOLD}wizard status${NC} - Show status of all panes
 
 ${BOLD}USAGE${NC}
   wizard status [flags]
@@ -20,7 +20,7 @@ ${BOLD}EXAMPLES${NC}
 
 ${BOLD}STATUS INDICATORS${NC}
   ${GREEN}●${NC} idle     Pane is waiting for input
-  ${YELLOW}●${NC} busy     Claude is processing
+  ${YELLOW}●${NC} busy     Provider is processing
   ${RED}●${NC} exited   Process has exited
 EOF
 }

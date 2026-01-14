@@ -163,7 +163,7 @@ expand_pattern() {
   else
     # Glob pattern
     local expanded=()
-    cd "$base_dir" || return 1
+    cd "$base_dir" >/dev/null 2>&1 || return 1
     for d in $pattern; do
       [[ -d "$d" ]] && expanded+=("$base_dir/$d")
     done

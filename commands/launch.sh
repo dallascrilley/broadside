@@ -1,9 +1,9 @@
 #!/bin/bash
-# wizard launch - Spawn Claude in directories
+# wizard launch - Spawn a model provider in directories
 
 cmd_launch_usage() {
   cat <<EOF
-${BOLD}wizard launch${NC} - Spawn Claude in multiple directories
+${BOLD}wizard launch${NC} - Spawn a model provider in multiple directories
 
 ${BOLD}USAGE${NC}
   wizard launch [directory] [flags]
@@ -13,7 +13,10 @@ ${BOLD}ARGS${NC}
 
 ${BOLD}FLAGS${NC}
   -p, --pattern <glob>  Directory pattern (e.g., 'packages/*')
-  -m, --model <model>   Claude model: haiku, sonnet, opus (default: haiku)
+  -m, --model <model>   Model name (provider-specific) (default: haiku for claude)
+  --codex               Use Codex provider
+  --gemini              Use Gemini provider
+  --opencode            Use OpenCode provider
   --max <n>             Maximum panes (default: 8, or WIZARD_MAX_PANES)
   --no-sync             Don't enable synchronized panes
   --no-attach           Don't attach to session after creating
@@ -23,12 +26,14 @@ ${BOLD}EXAMPLES${NC}
   wizard launch                              # Subdirs of cwd
   wizard launch ~/projects                   # Subdirs of ~/projects
   wizard launch --pattern 'apps/*'           # Only apps/*
+  wizard launch --codex --model gpt-4.1       # Use Codex provider
+  wizard launch --gemini --model gemini-1.5-pro
+  wizard launch --opencode --model opencode-1
   wizard launch --model opus --max 4         # 4 panes with Opus
 
 ${BOLD}MODELS${NC}
-  haiku   Fast, cheap - good for bulk operations (default)
-  sonnet  Balanced - general purpose
-  opus    Most capable - complex tasks
+  For provider=claude: haiku, sonnet, opus
+  For other providers: pass that provider's model name (e.g., gpt-4.1, gemini-1.5-pro)
 EOF
 }
 
@@ -36,6 +41,7 @@ cmd_launch() {
   local target_dir="."
   local pattern=""
   local model="$DEFAULT_MODEL"
+  local model_override=false
   local provider_override=""
   local provider="$DEFAULT_PROVIDER"
   local max_panes="$DEFAULT_MAX_PANES"
@@ -50,11 +56,14 @@ cmd_launch() {
         exit 0
         ;;
       -p|--pattern)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         pattern="$2"
         shift 2
         ;;
       -m|--model)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         model="$2"
+        model_override=true
         shift 2
         ;;
       --codex)
@@ -79,6 +88,7 @@ cmd_launch() {
         shift
         ;;
       --max)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         max_panes="$2"
         shift 2
         ;;
@@ -104,6 +114,10 @@ cmd_launch() {
     provider="$provider_override"
   fi
 
+  if [[ "$provider" != "claude" ]] && [[ "$model_override" != "true" ]] && [[ -z "${WIZARD_MODEL:-}" ]]; then
+    die 2 "Model required for provider '$provider'. Provide --model <name>."
+  fi
+
   check_provider "$provider"
 
   if ! validate_model_for_provider "$provider" "$model"; then
@@ -114,7 +128,7 @@ cmd_launch() {
   fi
 
   # Resolve target directory
-  target_dir="$(cd "$target_dir" 2>/dev/null && pwd)" || die 1 "Directory not found: $target_dir"
+  target_dir="$(cd "$target_dir" >/dev/null 2>&1 && pwd)" || die 1 "Directory not found: $target_dir"
 
   # Get directories (bash 3.x compatible - no mapfile)
   local dirs=()
