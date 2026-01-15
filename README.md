@@ -102,6 +102,7 @@ wizard recipe save my-workflow
 - `readme-check` — Create missing README files
 - `dep-audit` — Check for outdated/vulnerable dependencies
 - `git-status` — Check git status across repos
+- `pr-issue-worktrees` — Create worktrees per PR/issue for parallel agents
 
 ## Models
 
