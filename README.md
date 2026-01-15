@@ -122,6 +122,17 @@ wizard recipe run pr-issue-worktrees \
   --worktree-base origin/main
 ```
 
+### Parallel feature development
+
+For a complete workflow including planning, execution, and PR review, see [Parallel Feature Development Guide](docs/guides/parallel-feature-development.md).
+
+This guide covers:
+
+- Triaging features by file conflicts
+- Creating GitHub issues automatically
+- Spawning parallel agents per issue
+- Batch reviewing and merging PRs
+
 ## Models
 
 Choose the right model for your task:
