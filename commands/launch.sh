@@ -160,16 +160,23 @@ cmd_launch() {
   local provider_cmd
   provider_cmd="$(build_provider_command "$provider" "$model")" || die 1 "Failed to build provider command."
 
+  # Build environment flags for tmux (pass through auth tokens)
+  local env_flags=""
+  [[ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]] && env_flags="-e CLAUDE_CODE_OAUTH_TOKEN=$CLAUDE_CODE_OAUTH_TOKEN"
+  [[ -n "${ANTHROPIC_API_KEY:-}" ]] && env_flags="$env_flags -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY"
+
   # Create session with first directory
   local first_dir="${dirs[0]}"
   log_verbose "Creating session in: $first_dir"
-  tmux new-session -d -s "$session_name" -c "$first_dir" "$provider_cmd"
+  # shellcheck disable=SC2086
+  tmux new-session -d -s "$session_name" -c "$first_dir" $env_flags "$provider_cmd"
 
   # Add panes for remaining directories
   for ((i = 1; i < ${#dirs[@]}; i++)); do
     local dir="${dirs[$i]}"
     log_verbose "Adding pane: $dir"
-    tmux split-window -t "$session_name" -c "$dir" "$provider_cmd"
+    # shellcheck disable=SC2086
+    tmux split-window -t "$session_name" -c "$dir" $env_flags "$provider_cmd"
     tmux select-layout -t "$session_name" tiled
   done
 
