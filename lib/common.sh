@@ -189,6 +189,73 @@ ensure_config_dir() {
   mkdir -p "$CONFIG_DIR" "$RECIPES_DIR"
 }
 
+# Filter checks for launch command
+# Returns 0 if directory has the specified file
+check_filter_has_file() {
+  local dir=$1
+  local file=$2
+  [[ -f "$dir/$file" ]]
+}
+
+# Returns 0 if directory is a git repo on the specified branch
+check_filter_branch() {
+  local dir=$1
+  local branch=$2
+  local current_branch
+  current_branch=$(git -C "$dir" branch --show-current 2>/dev/null) || return 1
+  [[ "$current_branch" == "$branch" ]]
+}
+
+# Apply all filters to a directory (AND logic)
+# Returns 0 if directory passes all filters
+check_all_filters() {
+  local dir=$1
+  shift
+  local has_files=("$@")
+
+  # Extract branch filters (passed after a sentinel)
+  local branches=()
+  local in_branches=false
+  local files=()
+
+  for arg in "${has_files[@]}"; do
+    if [[ "$arg" == "__BRANCHES__" ]]; then
+      in_branches=true
+      continue
+    fi
+    if $in_branches; then
+      branches+=("$arg")
+    else
+      files+=("$arg")
+    fi
+  done
+
+  # Check file filters (AND logic)
+  for file in "${files[@]}"; do
+    if ! check_filter_has_file "$dir" "$file"; then
+      return 1
+    fi
+  done
+
+  # Check branch filters (AND logic - must match all specified branches)
+  # Note: A directory can only be on one branch, so multiple branch filters
+  # means the directory must match any one of them (OR logic for branches)
+  if [[ ${#branches[@]} -gt 0 ]]; then
+    local branch_match=false
+    for branch in "${branches[@]}"; do
+      if check_filter_branch "$dir" "$branch"; then
+        branch_match=true
+        break
+      fi
+    done
+    if ! $branch_match; then
+      return 1
+    fi
+  fi
+
+  return 0
+}
+
 # Parse global flags (call from main)
 parse_global_flags() {
   while [[ $# -gt 0 ]]; do

@@ -20,6 +20,8 @@ ${BOLD}FLAGS${NC}
   --max <n>             Maximum panes (default: 8, or WIZARD_MAX_PANES)
   --no-sync             Don't enable synchronized panes
   --no-attach           Don't attach to session after creating
+  --filter-has-file <f> Only include dirs with this file (repeatable, AND logic)
+  --filter-branch <b>   Only include git repos on this branch (repeatable, OR logic)
   -h, --help            Show this help
 
 ${BOLD}EXAMPLES${NC}
@@ -30,6 +32,9 @@ ${BOLD}EXAMPLES${NC}
   wizard launch --gemini --model gemini-1.5-pro
   wizard launch --opencode --model opencode-1
   wizard launch --model opus --max 4         # 4 panes with Opus
+  wizard launch --filter-has-file package.json  # Only JS/TS projects
+  wizard launch --filter-branch main         # Only repos on main branch
+  wizard launch --filter-has-file Cargo.toml --filter-branch dev  # Rust on dev
 
 ${BOLD}MODELS${NC}
   For provider=claude: haiku, sonnet, opus
@@ -47,6 +52,8 @@ cmd_launch() {
   local max_panes="$DEFAULT_MAX_PANES"
   local sync=true
   local attach=true
+  local filter_files=()
+  local filter_branches=()
 
   # Parse flags
   while [[ $# -gt 0 ]]; do
@@ -100,6 +107,16 @@ cmd_launch() {
         attach=false
         shift
         ;;
+      --filter-has-file)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        filter_files+=("$2")
+        shift 2
+        ;;
+      --filter-branch)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        filter_branches+=("$2")
+        shift 2
+        ;;
       -*)
         die 2 "Unknown flag: $1. Run 'wizard launch --help' for usage."
         ;;
@@ -140,7 +157,33 @@ cmd_launch() {
     die 1 "No directories found matching pattern in $target_dir"
   fi
 
-  log_info "Found ${#dirs[@]} directories"
+  local total_found=${#dirs[@]}
+
+  # Apply filters if any specified
+  if [[ ${#filter_files[@]} -gt 0 || ${#filter_branches[@]} -gt 0 ]]; then
+    local filtered_dirs=()
+    local filter_args=("${filter_files[@]}" "__BRANCHES__" "${filter_branches[@]}")
+
+    for dir in "${dirs[@]}"; do
+      if check_all_filters "$dir" "${filter_args[@]}"; then
+        filtered_dirs+=("$dir")
+      fi
+    done
+
+    local skipped=$((total_found - ${#filtered_dirs[@]}))
+    dirs=("${filtered_dirs[@]}")
+
+    if [[ ${#dirs[@]} -eq 0 ]]; then
+      local filter_desc=""
+      [[ ${#filter_files[@]} -gt 0 ]] && filter_desc="has-file: ${filter_files[*]}"
+      [[ ${#filter_branches[@]} -gt 0 ]] && filter_desc="${filter_desc:+$filter_desc, }branch: ${filter_branches[*]}"
+      die 1 "No directories passed filters ($filter_desc). All $total_found directories were skipped."
+    fi
+
+    log_info "Found $total_found directories, $skipped skipped by filters"
+  else
+    log_info "Found ${#dirs[@]} directories"
+  fi
 
   # Limit panes
   if [[ ${#dirs[@]} -gt $max_panes ]]; then
