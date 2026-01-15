@@ -144,6 +144,7 @@ recipe_run() {
   local worktree_dir_override=""
   local worktree_branch_prefix_override=""
   local worktree_base_override=""
+  local worktrees_enabled=false
 
   while [[ $# -gt 0 ]]; do
     case $1 in
@@ -208,17 +209,9 @@ recipe_run() {
   # Default directory to current if empty
   directory="${directory:-.}"
 
-  # Pseudocode: if recipe wants worktrees, parse items -> create worktrees -> point launch at worktree parent.
   if [[ "$worktrees" == "true" ]]; then
-    local run_dir
-    run_dir=$(recipe_prepare_worktrees \
-      "$items" \
-      "${worktree_dir_override:-$worktree_dir}" \
-      "${worktree_branch_prefix_override:-$worktree_branch_prefix}" \
-      "${worktree_base_override:-$worktree_base}")
-    directory="$run_dir"
-    pattern="*"
-    prompt=$(recipe_prepend_worktree_prompt "$prompt")
+    worktrees_enabled=true
+    [[ -n "$items" ]] || die 2 "Items required. Use --items \"pr:123,issue:456\"."
   fi
 
   # Show what we're about to do
@@ -226,6 +219,14 @@ recipe_run() {
   echo -e "  ${DIM}Directory:${NC} $directory"
   echo -e "  ${DIM}Pattern:${NC}   ${pattern:-'(all subdirs)'}"
   echo -e "  ${DIM}Model:${NC}     $model"
+  if [[ "$worktrees_enabled" == "true" ]]; then
+    local worktree_root_display
+    worktree_root_display="${worktree_dir_override:-$worktree_dir}"
+    worktree_root_display="${worktree_root_display:-.wizard-worktrees}"
+    echo -e "  ${DIM}Worktrees:${NC} enabled"
+    echo -e "  ${DIM}Items:${NC}     $items"
+    echo -e "  ${DIM}WT Root:${NC}   $worktree_root_display"
+  fi
   if [[ -n "$prompt" ]]; then
     echo -e "  ${DIM}Prompt:${NC}"
     echo "$prompt" | head -3 | sed 's/^/    /'
@@ -239,6 +240,18 @@ recipe_run() {
       log_info "Cancelled"
       exit 0
     fi
+  fi
+
+  if [[ "$worktrees_enabled" == "true" ]]; then
+    local run_dir
+    run_dir=$(recipe_prepare_worktrees \
+      "$items" \
+      "${worktree_dir_override:-$worktree_dir}" \
+      "${worktree_branch_prefix_override:-$worktree_branch_prefix}" \
+      "${worktree_base_override:-$worktree_base}")
+    directory="$run_dir"
+    pattern="*"
+    prompt=$(recipe_prepend_worktree_prompt "$prompt")
   fi
 
   # Build launch command
