@@ -28,6 +28,7 @@ ${BOLD}COMMANDS${NC}
   wait                 Block until all panes are idle
   recipe               Manage saved workflows
   aggregate            Combine outputs into summary
+  report               Generate HTML diff report
   kill                 Kill the wizard session
 
 ${BOLD}FLAGS${NC}
@@ -152,6 +153,10 @@ main() {
       check_claude
       source "$SCRIPT_DIR/commands/aggregate.sh"
       cmd_aggregate "$@"
+      ;;
+    report)
+      source "$SCRIPT_DIR/commands/report.sh"
+      cmd_report "$@"
       ;;
     kill)
       source "$SCRIPT_DIR/commands/kill.sh"
