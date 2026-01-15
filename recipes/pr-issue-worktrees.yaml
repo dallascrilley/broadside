@@ -1,0 +1,16 @@
+# Wizard Recipe: pr-issue-worktrees
+# Split PRs/issues into dedicated worktrees for parallel agents
+
+name: pr-issue-worktrees
+description: Create worktrees for PRs/issues and have each agent handle one
+model: haiku
+directory: .
+pattern: ""
+worktrees: true
+worktree_dir: .wizard-worktrees
+worktree_branch_prefix: wizard
+worktree_base: ""
+prompt: |
+  Open .wizard-task to see your assigned PR/issue (type/number/title/url).
+  Focus only on that item and work in this worktree.
+  Provide a brief plan, make changes, run relevant checks, and summarize results.

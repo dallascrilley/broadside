@@ -102,6 +102,25 @@ wizard recipe save my-workflow
 - `readme-check` — Create missing README files
 - `dep-audit` — Check for outdated/vulnerable dependencies
 - `git-status` — Check git status across repos
+- `pr-issue-worktrees` — Create worktrees per PR/issue for parallel agents
+
+### PR/issue worktrees
+
+Spin up one worktree per PR/issue and let each agent tackle a different item:
+
+```bash
+wizard recipe run pr-issue-worktrees --items "pr:123,issue:456"
+```
+
+Optional overrides:
+
+```bash
+wizard recipe run pr-issue-worktrees \
+  --items "pr:123,issue:456" \
+  --worktree-dir .wizard-worktrees \
+  --worktree-branch-prefix wizard \
+  --worktree-base origin/main
+```
 
 ## Models
 

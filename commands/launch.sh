@@ -212,8 +212,12 @@ EOF
     echo -e "  ${DIM}Tip: Use 'wizard broadcast \"your prompt\"' to send to all panes${NC}"
     echo ""
     sleep 1
-    tmux attach -t "$session_name"
+    tmux_attach_or_switch "$session_name"
   else
-    echo -e "Attach with: ${BOLD}tmux attach -t $session_name${NC}"
+    if [[ -n "${TMUX:-}" ]]; then
+      echo -e "Switch with: ${BOLD}tmux switch-client -t $session_name${NC}"
+    else
+      echo -e "Attach with: ${BOLD}tmux attach -t $session_name${NC}"
+    fi
   fi
 }
