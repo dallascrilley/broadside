@@ -226,7 +226,7 @@ recipe_run() {
   local session
   session=$(get_wizard_session)
   log_info "Attaching to session..."
-  tmux attach -t "$session"
+  tmux_attach_or_switch "$session"
 }
 
 recipe_list() {

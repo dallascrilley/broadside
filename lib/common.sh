@@ -74,6 +74,19 @@ check_tmux() {
   fi
 }
 
+tmux_attach_or_switch() {
+  local session_name=$1
+  [[ -n "$session_name" ]] || die 2 "Session name required"
+
+  if [[ -n "${TMUX:-}" ]]; then
+    tmux switch-client -t "$session_name" 2>/dev/null && return 0
+    env -u TMUX tmux attach -t "$session_name"
+    return $?
+  fi
+
+  tmux attach -t "$session_name"
+}
+
 is_valid_claude_model() {
   case $1 in
     haiku|sonnet|opus) return 0 ;;
