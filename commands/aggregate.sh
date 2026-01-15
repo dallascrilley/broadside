@@ -37,36 +37,6 @@ ${BOLD}NOTES${NC}
 EOF
 }
 
-# Escape string for JSON (fallback when jq not available)
-json_escape_string() {
-  local s="$1"
-  s="${s//\\/\\\\}"      # backslash
-  s="${s//\"/\\\"}"      # double quote
-  s="${s//$'\n'/\\n}"    # newline
-  s="${s//$'\r'/\\r}"    # carriage return
-  s="${s//$'\t'/\\t}"    # tab
-  printf '%s' "$s"
-}
-
-# Build JSON object for an aggregate item
-build_aggregate_json() {
-  local dir="$1"
-  local status="$2"
-  local output="$3"
-
-  if command -v jq &>/dev/null; then
-    jq -n \
-      --arg dir "$dir" \
-      --arg status "$status" \
-      --arg output "$output" \
-      '{"dir": $dir, "status": $status, "output": $output}'
-  else
-    local escaped_output
-    escaped_output=$(json_escape_string "$output")
-    printf '{"dir": "%s", "status": "%s", "output": "%s"}' "$dir" "$status" "$escaped_output"
-  fi
-}
-
 cmd_aggregate() {
   local format="summary"
   local input_dir=""
@@ -154,33 +124,16 @@ cmd_aggregate() {
       content=$(cat "$file")
 
       local item
-      item=$(build_aggregate_json "$dir_path" "success" "$content")
+      item=$(build_json_object "$dir_path" "success" "$content")
       json_items+=("$item")
     done
 
     # Output JSON array
-    local result
-    if command -v jq &>/dev/null; then
-      result=$(printf '%s\n' "${json_items[@]}" | jq -s '.')
-    else
-      local first=true
-      result='['
-      for item in "${json_items[@]}"; do
-        if [[ "$first" == "true" ]]; then
-          first=false
-        else
-          result+=','
-        fi
-        result+="$item"
-      done
-      result+=']'
-    fi
-
     if [[ -n "$output_file" ]]; then
-      echo "$result" > "$output_file"
+      output_json_array json_items > "$output_file"
       log_success "Saved to: $output_file"
     else
-      echo "$result"
+      output_json_array json_items
     fi
     return
   fi

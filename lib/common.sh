@@ -246,9 +246,7 @@ check_all_filters() {
     fi
   done
 
-  # Check branch filters (AND logic - must match all specified branches)
-  # Note: A directory can only be on one branch, so multiple branch filters
-  # means the directory must match any one of them (OR logic for branches)
+  # Check branch filters (OR logic - directory must be on any one of the specified branches)
   if [[ ${#branches[@]} -gt 0 ]]; then
     local branch_match=false
     for branch in "${branches[@]}"; do
@@ -263,6 +261,57 @@ check_all_filters() {
   fi
 
   return 0
+}
+
+# JSON helpers (used by capture, aggregate)
+# Escape string for JSON (fallback when jq not available)
+json_escape_string() {
+  local s="$1"
+  s="${s//\\/\\\\}"      # backslash
+  s="${s//\"/\\\"}"      # double quote
+  s="${s//$'\n'/\\n}"    # newline
+  s="${s//$'\r'/\\r}"    # carriage return
+  s="${s//$'\t'/\\t}"    # tab
+  printf '%s' "$s"
+}
+
+# Build JSON object with dir, status, output fields
+build_json_object() {
+  local dir="$1"
+  local status="$2"
+  local output="$3"
+
+  if command -v jq &>/dev/null; then
+    jq -n \
+      --arg dir "$dir" \
+      --arg status "$status" \
+      --arg output "$output" \
+      '{"dir": $dir, "status": $status, "output": $output}'
+  else
+    local escaped_output
+    escaped_output=$(json_escape_string "$output")
+    printf '{"dir": "%s", "status": "%s", "output": "%s"}' "$dir" "$status" "$escaped_output"
+  fi
+}
+
+# Output JSON array from items
+output_json_array() {
+  local -n items=$1
+  if command -v jq &>/dev/null; then
+    printf '%s\n' "${items[@]}" | jq -s '.'
+  else
+    local first=true
+    printf '['
+    for item in "${items[@]}"; do
+      if [[ "$first" == "true" ]]; then
+        first=false
+      else
+        printf ','
+      fi
+      printf '%s' "$item"
+    done
+    printf ']\n'
+  fi
 }
 
 # Parse global flags (call from main)
