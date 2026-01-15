@@ -9,7 +9,7 @@ ${BOLD}USAGE${NC}
   wizard status [flags]
 
 ${BOLD}FLAGS${NC}
-  -w, --watch          Continuous updates (every 2s)
+  -w, --watch          Continuous updates (every 1s)
   --json               Output as JSON
   -h, --help           Show this help
 
@@ -57,6 +57,33 @@ detect_pane_status() {
   fi
 }
 
+# Get last meaningful output from pane based on status
+get_last_output() {
+  local pane_id=$1
+  local status=$2
+  local max_width=${3:-40}
+
+  local buffer
+  buffer=$(tmux capture-pane -t "$pane_id" -p -S -15 2>/dev/null)
+
+  local output=""
+
+  if [[ "$status" == "busy" ]]; then
+    # When busy: show last non-empty line (what's happening now)
+    output=$(echo "$buffer" | grep -v '^[[:space:]]*$' | tail -1)
+  else
+    # When idle/exited: skip prompts, find last meaningful output
+    output=$(echo "$buffer" | grep -vE '^[[:space:]]*$|^>|^\$|^claude>|Human:|You:' | tail -1)
+  fi
+
+  # Truncate with ellipsis if needed
+  if [[ ${#output} -gt $max_width ]]; then
+    output="${output:0:$((max_width-3))}..."
+  fi
+
+  echo "$output"
+}
+
 cmd_status() {
   local watch=false
   local json_output=false
@@ -100,12 +127,12 @@ cmd_status() {
 
     local json_panes="["
     local first=true
+    local buffer=""
 
     if [[ "$json_output" != "true" ]]; then
-      echo -e "${BOLD}Session:${NC} $session"
-      echo ""
-      printf "  %-20s %-10s %s\n" "DIRECTORY" "STATUS" "PATH"
-      echo "  ────────────────────────────────────────────────────────────"
+      buffer+="${BOLD}Session:${NC} $session\n\n"
+      buffer+="  $(printf '%-20s %-12s %s' 'DIRECTORY' 'STATUS' 'LAST OUTPUT')\n"
+      buffer+="  ────────────────────────────────────────────────────────────────────\n"
     fi
 
     while IFS='|' read -r pane_id pane_path pane_pid; do
@@ -114,6 +141,9 @@ cmd_status() {
 
       local status
       status=$(detect_pane_status "$pane_id" "$session")
+
+      local last_output
+      last_output=$(get_last_output "$pane_id" "$status")
 
       ((total++))
       case $status in
@@ -125,10 +155,11 @@ cmd_status() {
       if [[ "$json_output" == "true" ]]; then
         [[ "$first" != "true" ]] && json_panes+=","
         first=false
-        json_panes+="{\"pane_id\":\"$pane_id\",\"directory\":\"$dir_name\",\"path\":\"$pane_path\",\"status\":\"$status\",\"pid\":$pane_pid}"
+        local escaped_output
+        escaped_output=$(json_escape_string "$last_output")
+        json_panes+="{\"pane_id\":\"$pane_id\",\"directory\":\"$dir_name\",\"path\":\"$pane_path\",\"status\":\"$status\",\"pid\":$pane_pid,\"last_output\":\"$escaped_output\"}"
       else
-        printf "  %-20s " "$dir_name"
-        echo -e "$status_icon    ${DIM}$pane_path${NC}"
+        buffer+="  $(printf '%-20s' "$dir_name") $status_icon    $last_output\n"
       fi
     done <<< "$panes"
 
@@ -137,8 +168,13 @@ cmd_status() {
     if [[ "$json_output" == "true" ]]; then
       echo "{\"session\":\"$session\",\"total\":$total,\"idle\":$idle,\"busy\":$busy,\"exited\":$exited,\"panes\":$json_panes}"
     else
-      echo ""
-      echo -e "  ${DIM}Total:${NC} $total  ${GREEN}Idle:${NC} $idle  ${YELLOW}Busy:${NC} $busy  ${RED}Exited:${NC} $exited"
+      buffer+="\n  ${DIM}Total:${NC} $total  ${GREEN}Idle:${NC} $idle  ${YELLOW}Busy:${NC} $busy  ${RED}Exited:${NC} $exited"
+
+      # Single atomic output (flicker-free in watch mode)
+      if [[ "$watch" == "true" ]]; then
+        printf '\033[H\033[J'
+      fi
+      echo -e "$buffer"
 
       # Return exit code based on status
       if [[ $busy -gt 0 ]]; then
@@ -148,12 +184,13 @@ cmd_status() {
   }
 
   if [[ "$watch" == "true" ]]; then
+    # Hide cursor during watch mode
+    printf '\033[?25l'
+    # Restore cursor on exit
+    trap 'printf "\033[?25h"; exit 0' INT TERM
     while true; do
-      clear
-      echo -e "${DIM}Watching... (Ctrl-C to stop)${NC}"
-      echo ""
       show_status
-      sleep 2
+      sleep 1
     done
   else
     show_status
