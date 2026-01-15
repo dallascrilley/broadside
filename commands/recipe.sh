@@ -9,6 +9,7 @@ ${BOLD}USAGE${NC}
   wizard recipe <subcommand> [args]
 
 ${BOLD}SUBCOMMANDS${NC}
+  create               Interactively create a new recipe
   save <name>          Save current session config as recipe
   run <name>           Run a saved recipe
   list                 List available recipes
@@ -40,6 +41,9 @@ cmd_recipe() {
   shift
 
   case $subcmd in
+    create)
+      recipe_create "$@"
+      ;;
     save)
       recipe_save "$@"
       ;;
@@ -63,6 +67,122 @@ cmd_recipe() {
       die 2 "Unknown recipe command: $subcmd. Run 'wizard recipe --help' for usage."
       ;;
   esac
+}
+
+recipe_create() {
+  # Handle --help
+  if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+    echo "Usage: wizard recipe create"
+    echo ""
+    echo "Interactively create a new recipe by answering prompts for:"
+    echo "  - Recipe name"
+    echo "  - Description"
+    echo "  - Model (haiku/sonnet/opus)"
+    echo "  - Directory to scan"
+    echo "  - Pattern for subdirectories (optional)"
+    echo "  - System prompt"
+    exit 0
+  fi
+
+  echo -e "${BOLD}Create New Recipe${NC}"
+  echo -e "${DIM}────────────────────────────────────────${NC}"
+  echo ""
+
+  # Name
+  local name=""
+  while [[ -z "$name" ]]; do
+    read -rp "Recipe name (alphanumeric, dash, underscore): " name
+    if [[ -z "$name" ]]; then
+      echo -e "${RED}Name is required.${NC}"
+      continue
+    fi
+    if [[ ! "$name" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+      echo -e "${RED}Invalid name. Use only alphanumeric, dash, underscore.${NC}"
+      name=""
+      continue
+    fi
+    if [[ -f "$RECIPES_DIR/${name}.yaml" ]]; then
+      echo -e "${YELLOW}Recipe '$name' already exists.${NC}"
+      read -rp "Overwrite? [y/N] " overwrite
+      if [[ ! "$overwrite" =~ ^[Yy]$ ]]; then
+        name=""
+        continue
+      fi
+    fi
+  done
+
+  # Description
+  local description=""
+  read -rp "Description (optional): " description
+
+  # Model
+  local model=""
+  while [[ -z "$model" ]]; do
+    read -rp "Model [haiku/sonnet/opus] (default: haiku): " model
+    model="${model:-haiku}"
+    if ! is_valid_claude_model "$model"; then
+      echo -e "${RED}Invalid model. Must be haiku, sonnet, or opus.${NC}"
+      model=""
+    fi
+  done
+
+  # Directory
+  local directory=""
+  read -rp "Directory to scan (default: .): " directory
+  directory="${directory:-.}"
+
+  # Pattern
+  local pattern=""
+  read -rp "Pattern for subdirectories (optional, e.g., 'app-*'): " pattern
+
+  # Prompt
+  echo ""
+  echo -e "Enter the system prompt (end with a blank line):"
+  local prompt=""
+  local line=""
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && break
+    if [[ -z "$prompt" ]]; then
+      prompt="$line"
+    else
+      prompt="$prompt"$'\n'"$line"
+    fi
+  done
+
+  if [[ -z "$prompt" ]]; then
+    echo -e "${YELLOW}No prompt entered. Recipe will have empty prompt.${NC}"
+  fi
+
+  # Write the recipe file
+  local recipe_file="$RECIPES_DIR/${name}.yaml"
+
+  cat > "$recipe_file" <<EOF
+# Wizard Recipe: $name
+# Created: $(date -Iseconds)
+
+name: $name
+description: "$description"
+model: $model
+directory: $directory
+pattern: "$pattern"
+prompt: |
+EOF
+
+  # Append prompt lines with proper indentation
+  if [[ -n "$prompt" ]]; then
+    while IFS= read -r line; do
+      echo "  $line" >> "$recipe_file"
+    done <<< "$prompt"
+  else
+    echo "  " >> "$recipe_file"
+  fi
+
+  echo ""
+  log_success "Created recipe: $name"
+  echo ""
+  echo -e "  ${DIM}File:${NC} $recipe_file"
+  echo -e "  ${DIM}Run:${NC}  wizard recipe run $name"
+  echo ""
 }
 
 recipe_save() {
