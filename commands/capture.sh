@@ -13,12 +13,14 @@ ${BOLD}FLAGS${NC}
   -l, --lines <n>      Lines of scrollback to capture (default: 1000)
   --watch              Continuously capture (every 5s)
   --stdout             Print to stdout instead of files
+  --json               Output as JSON (implies --stdout)
   -h, --help           Show this help
 
 ${BOLD}EXAMPLES${NC}
   wizard capture                       # Capture to ./wizard-output/
   wizard capture -o ./results          # Capture to ./results/
   wizard capture --stdout              # Print all output to terminal
+  wizard capture --json                # Output as JSON array
   wizard capture --watch               # Continuous capture
 
 ${BOLD}OUTPUT${NC}
@@ -26,7 +28,41 @@ ${BOLD}OUTPUT${NC}
   Each file includes:
     - Pane metadata (directory, timestamp)
     - Full scrollback buffer
+
+${BOLD}JSON OUTPUT${NC}
+  When using --json, outputs:
+    [ { "dir": "/path", "status": "success", "output": "..." }, ... ]
 EOF
+}
+
+# Escape string for JSON (fallback when jq not available)
+json_escape_string() {
+  local s="$1"
+  s="${s//\\/\\\\}"      # backslash
+  s="${s//\"/\\\"}"      # double quote
+  s="${s//$'\n'/\\n}"    # newline
+  s="${s//$'\r'/\\r}"    # carriage return
+  s="${s//$'\t'/\\t}"    # tab
+  printf '%s' "$s"
+}
+
+# Build JSON object for a pane
+build_pane_json() {
+  local dir="$1"
+  local status="$2"
+  local output="$3"
+
+  if command -v jq &>/dev/null; then
+    jq -n \
+      --arg dir "$dir" \
+      --arg status "$status" \
+      --arg output "$output" \
+      '{"dir": $dir, "status": $status, "output": $output}'
+  else
+    local escaped_output
+    escaped_output=$(json_escape_string "$output")
+    printf '{"dir": "%s", "status": "%s", "output": "%s"}' "$dir" "$status" "$escaped_output"
+  fi
 }
 
 cmd_capture() {
@@ -34,6 +70,7 @@ cmd_capture() {
   local lines=1000
   local watch=false
   local to_stdout=false
+  local json_output=false
 
   # Parse flags
   while [[ $# -gt 0 ]]; do
@@ -56,6 +93,11 @@ cmd_capture() {
         ;;
       --stdout)
         to_stdout=true
+        shift
+        ;;
+      --json)
+        json_output=true
+        to_stdout=true  # JSON implies stdout
         shift
         ;;
       -*)
@@ -86,15 +128,24 @@ cmd_capture() {
     panes=$(tmux list-panes -t "$session" -F '#{pane_id}|#{pane_current_path}')
 
     local count=0
+    local json_items=()
+
     while IFS='|' read -r pane_id pane_path; do
       local dir_name
       dir_name=$(basename "$pane_path")
+      local pane_output
+      pane_output=$(tmux capture-pane -t "$pane_id" -p -S -"$lines")
 
-      if [[ "$to_stdout" == "true" ]]; then
+      if [[ "$json_output" == "true" ]]; then
+        local item
+        item=$(build_pane_json "$pane_path" "success" "$pane_output")
+        json_items+=("$item")
+        ((count++))
+      elif [[ "$to_stdout" == "true" ]]; then
         echo "═══════════════════════════════════════════════════════════════"
         echo "PANE: $dir_name ($pane_path)"
         echo "═══════════════════════════════════════════════════════════════"
-        tmux capture-pane -t "$pane_id" -p -S -"$lines"
+        echo "$pane_output"
         echo ""
       else
         local outfile="$output_dir/${dir_name}.txt"
@@ -105,13 +156,30 @@ cmd_capture() {
           echo "# Session: $session"
           echo "#"
           echo ""
-          tmux capture-pane -t "$pane_id" -p -S -"$lines"
+          echo "$pane_output"
         } > "$outfile"
         ((count++))
       fi
     done <<< "$panes"
 
-    if [[ "$to_stdout" != "true" ]]; then
+    if [[ "$json_output" == "true" ]]; then
+      # Output JSON array
+      if command -v jq &>/dev/null; then
+        printf '%s\n' "${json_items[@]}" | jq -s '.'
+      else
+        local first=true
+        printf '['
+        for item in "${json_items[@]}"; do
+          if [[ "$first" == "true" ]]; then
+            first=false
+          else
+            printf ','
+          fi
+          printf '%s' "$item"
+        done
+        printf ']\n'
+      fi
+    elif [[ "$to_stdout" != "true" ]]; then
       log_success "Captured $count panes to $output_dir/"
     fi
   }
