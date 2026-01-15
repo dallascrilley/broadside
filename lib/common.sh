@@ -110,9 +110,9 @@ build_provider_command() {
   local model=$2
 
   case $provider in
-    claude) echo "claude --model $model" ;;
+    claude) echo "claude --dangerously-skip-permissions --model $model" ;;
     codex) echo "codex --model $model" ;;
-    gemini) echo "gemini --model $model" ;;
+    gemini) echo "gemini --yolo --model $model" ;;
     opencode) echo "opencode --model $model" ;;
     *) return 1 ;;
   esac
@@ -140,11 +140,20 @@ check_provider() {
   esac
 }
 
-# Get current wizard session name
+# Get current wizard session name (from state file, with tmux fallback)
 get_wizard_session() {
-  local sessions
-  sessions=$(tmux list-sessions -F '#{session_name}' 2>/dev/null | grep "^${SESSION_PREFIX}-" | head -1)
-  echo "$sessions"
+  local config_file="$CONFIG_DIR/current-session.json"
+  if [[ -f "$config_file" ]]; then
+    local session
+    session=$(jq -r '.session // empty' "$config_file" 2>/dev/null)
+    # Verify session still exists in tmux
+    if [[ -n "$session" ]] && tmux has-session -t "$session" 2>/dev/null; then
+      echo "$session"
+      return
+    fi
+  fi
+  # Fallback: find first wizard session
+  tmux list-sessions -F '#{session_name}' 2>/dev/null | grep "^${SESSION_PREFIX}-" | head -1
 }
 
 # Check if wizard session exists
