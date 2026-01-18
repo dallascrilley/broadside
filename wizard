@@ -30,6 +30,7 @@ ${BOLD}COMMANDS${NC}
   aggregate            Combine outputs into summary
   report               Generate HTML diff report
   kill                 Kill the wizard session
+  cleanup              Remove merged worktrees and branches
 
 ${BOLD}FLAGS${NC}
   -h, --help           Show this help
@@ -161,6 +162,10 @@ main() {
     kill)
       source "$SCRIPT_DIR/commands/kill.sh"
       cmd_kill "$@"
+      ;;
+    cleanup)
+      source "$SCRIPT_DIR/commands/cleanup.sh"
+      cmd_cleanup "$@"
       ;;
     *)
       die 2 "Unknown command: $cmd. Run 'wizard --help' for usage."
