@@ -17,7 +17,9 @@ ${BOLD}FLAGS${NC}
 ${BOLD}NOTES${NC}
   • Requires jq and git (for worktree creation)
   • Creates git worktrees as specified by the plan
-  • Sends per-pane prompts from plan directory entries
+  • Supports both session item formats:
+    - sessions[].directories[] (legacy ReviewRover format)
+    - sessions[].tasks[] (generic format)
 EOF
 }
 
@@ -27,6 +29,47 @@ _plan_load_latest() {
   local latest="$repo_root/docs/reviewrover/latest.json"
   [[ -f "$latest" ]] || die 1 "Plan not found. Provide --file, or create $latest via reviewrover export."
   jq -r '.wizard_plan // empty' "$latest"
+}
+
+_plan_abs_path() {
+  local repo_root=$1
+  local plan_dir=$2
+  local raw=$3
+
+  if [[ -z "$raw" ]]; then
+    echo ""
+    return
+  fi
+
+  if [[ "$raw" == /* ]]; then
+    echo "$raw"
+    return
+  fi
+
+  # Prefer plan-relative paths, then repo-root-relative.
+  if [[ -n "$plan_dir" && -f "$plan_dir/$raw" ]]; then
+    echo "$plan_dir/$raw"
+    return
+  fi
+
+  echo "$repo_root/$raw"
+}
+
+_plan_abs_dir() {
+  local repo_root=$1
+  local raw=$2
+
+  if [[ -z "$raw" ]]; then
+    echo ""
+    return
+  fi
+
+  if [[ "$raw" == /* ]]; then
+    echo "$raw"
+    return
+  fi
+
+  echo "$repo_root/$raw"
 }
 
 _plan_git_worktree_add() {
@@ -63,6 +106,26 @@ _tmux_send_multiline() {
   tmux load-buffer - <<<"$text"
   tmux paste-buffer -t "$target"
   tmux send-keys -t "$target" Enter
+}
+
+_plan_session_item_count() {
+  local plan_file=$1
+  local session_index=$2
+  jq -r ".sessions[$session_index].tasks // .sessions[$session_index].directories // [] | length" "$plan_file"
+}
+
+_plan_session_item_field() {
+  local plan_file=$1
+  local session_index=$2
+  local item_index=$3
+  local key=$4
+
+  if jq -e ".sessions[$session_index].tasks" "$plan_file" >/dev/null 2>&1; then
+    jq -r ".sessions[$session_index].tasks[$item_index].$key // empty" "$plan_file"
+    return
+  fi
+
+  jq -r ".sessions[$session_index].directories[$item_index].$key // empty" "$plan_file"
 }
 
 _plan_launch_session() {
@@ -174,6 +237,8 @@ cmd_plan() {
   fi
 
   [[ -f "$plan_file" ]] || die 1 "Plan file not found: $plan_file"
+  local plan_dir
+  plan_dir="$(cd "$(dirname "$plan_file")" >/dev/null 2>&1 && pwd)" || die 1 "Unable to resolve plan directory."
 
   local base_ref
   base_ref=$(jq -r '.worktree.base_ref // empty' "$plan_file")
@@ -195,29 +260,69 @@ cmd_plan() {
     model=$(jq -r ".sessions[$i].model" "$plan_file")
     sync=$(jq -r ".sessions[$i].sync" "$plan_file")
 
-    local dir_count
-    dir_count=$(jq -r ".sessions[$i].directories | length" "$plan_file")
-    [[ "$dir_count" -gt 0 ]] || continue
+    local item_count
+    item_count="$(_plan_session_item_count "$plan_file" "$i")"
+    [[ "$item_count" =~ ^[0-9]+$ ]] || die 2 "Invalid plan: session item count not numeric"
+    [[ "$item_count" -gt 0 ]] || continue
 
-    log_info "Preparing session: $session_name ($model) with $dir_count worktrees"
+    log_info "Preparing session: $session_name ($model) with $item_count worktrees"
 
     local dirs=()
-    local prompts=()
+    local prompt_texts=()
 
     local j
-    for ((j = 0; j < dir_count; j++)); do
-      local bucket path branch prompt_file
-      bucket=$(jq -r ".sessions[$i].directories[$j].bucket" "$plan_file")
-      path=$(jq -r ".sessions[$i].directories[$j].path" "$plan_file")
-      branch=$(jq -r ".sessions[$i].directories[$j].branch" "$plan_file")
-      prompt_file=$(jq -r ".sessions[$i].directories[$j].prompt_file" "$plan_file")
+    for ((j = 0; j < item_count; j++)); do
+      local task_id bucket path branch prompt_file prompt_inline
+      task_id="$(_plan_session_item_field "$plan_file" "$i" "$j" "id")"
+      bucket="$(_plan_session_item_field "$plan_file" "$i" "$j" "bucket")"
+      path="$(_plan_session_item_field "$plan_file" "$i" "$j" "path")"
+      branch="$(_plan_session_item_field "$plan_file" "$i" "$j" "branch")"
+      prompt_file="$(_plan_session_item_field "$plan_file" "$i" "$j" "prompt_file")"
+      prompt_inline="$(_plan_session_item_field "$plan_file" "$i" "$j" "prompt")"
 
-      [[ -f "$prompt_file" ]] || die 1 "Prompt file not found: $prompt_file"
-      _plan_git_worktree_add "$repo_root" "$path" "$branch" "$base_ref"
-      printf '%s\n' "bucket: $bucket" "branch: $branch" "prompt_file: $prompt_file" > "$path/.wizard-task"
+      # ReviewRover plans use bucket; treat it as a stable task id when id is absent.
+      if [[ -z "$task_id" && -n "$bucket" ]]; then
+        task_id="$bucket"
+      fi
+      [[ -n "$task_id" ]] || task_id="task-$((j + 1))"
 
-      dirs+=("$path")
-      prompts+=("$prompt_file")
+      local path_abs
+      path_abs="$(_plan_abs_dir "$repo_root" "$path")"
+      [[ -n "$path_abs" ]] || die 2 "Plan entry missing path"
+
+      local prompt_file_abs
+      prompt_file_abs="$(_plan_abs_path "$repo_root" "$plan_dir" "$prompt_file")"
+
+      if [[ "$no_prompts" == "false" ]]; then
+        if [[ -n "$prompt_file_abs" ]]; then
+          [[ -f "$prompt_file_abs" ]] || die 1 "Prompt file not found: $prompt_file_abs"
+        elif [[ -z "$prompt_inline" ]]; then
+          die 2 "Plan task missing prompt: provide prompt or prompt_file (task_id=$task_id)"
+        fi
+      fi
+
+      _plan_git_worktree_add "$repo_root" "$path_abs" "$branch" "$base_ref"
+
+      jq -n \
+        --arg session "$session_name" \
+        --arg provider "$provider" \
+        --arg model "$model" \
+        --arg task_id "$task_id" \
+        --arg bucket "$bucket" \
+        --arg branch "$branch" \
+        --arg prompt_file "$prompt_file_abs" \
+        --arg plan_file "$plan_file" \
+        '{session:$session,provider:$provider,model:$model,task_id:$task_id,bucket:(if $bucket=="" then null else $bucket end),branch:$branch,prompt_file:(if $prompt_file=="" then null else $prompt_file end),plan_file:$plan_file}' \
+        > "$path_abs/.wizard-task"
+
+      dirs+=("$path_abs")
+      if [[ "$no_prompts" == "false" ]]; then
+        if [[ -n "$prompt_file_abs" ]]; then
+          prompt_texts+=("$(cat "$prompt_file_abs")")
+        else
+          prompt_texts+=("$prompt_inline")
+        fi
+      fi
     done
 
     _plan_launch_session "$session_name" "$provider" "$model" "$sync" "${dirs[@]}"
@@ -228,14 +333,12 @@ cmd_plan() {
         [[ -n "$pid" ]] && panes+=("$pid")
       done < <(tmux list-panes -t "$session_name" -F '#{pane_id}')
 
-      if [[ ${#panes[@]} -ne ${#prompts[@]} ]]; then
-        die 1 "Pane count mismatch for $session_name: panes=${#panes[@]} prompts=${#prompts[@]}"
+      if [[ ${#panes[@]} -ne ${#prompt_texts[@]} ]]; then
+        die 1 "Pane count mismatch for $session_name: panes=${#panes[@]} prompts=${#prompt_texts[@]}"
       fi
 
       for ((j = 0; j < ${#panes[@]}; j++)); do
-        local prompt_text
-        prompt_text="$(cat "${prompts[$j]}")"
-        _tmux_send_multiline "${panes[$j]}" "$prompt_text"
+        _tmux_send_multiline "${panes[$j]}" "${prompt_texts[$j]}"
       done
     fi
 
@@ -244,4 +347,3 @@ cmd_plan() {
 
   log_success "Plan complete. Use 'wizard --session <name> status --watch' to monitor each session."
 }
-
