@@ -7,9 +7,9 @@ This document describes the minimal JSON contract that `wizard plan run` can exe
 - `worktree.base_ref` (string) — git ref used as the base for worktrees (e.g. `origin/main`, `HEAD`)
 - `sessions[]` (array)
   - `session` (string) — tmux session name
-  - `provider` (string) — `claude` | `codex` | `gemini` | `opencode`
-  - `model` (string) — provider model (for `claude`: `haiku` | `sonnet` | `opus`)
-  - `sync` (boolean) — whether to enable tmux synchronize-panes
+  - `provider` (string, optional) — `claude` | `codex` | `gemini` | `opencode` (default: `claude`)
+  - `model` (string, optional) — provider model (for `claude`: `haiku` | `sonnet` | `opus`) (default: `haiku`)
+  - `sync` (boolean, optional) — whether to enable tmux synchronize-panes (default: `true`)
   - `tasks[]` (array)
     - `id` (string, optional) — stable identifier
     - `path` (string) — worktree directory (absolute or repo-relative)
@@ -45,4 +45,3 @@ This document describes the minimal JSON contract that `wizard plan run` can exe
 ## Backward compatibility
 
 ReviewRover-style plans that use `sessions[].directories[]` are still supported.
-

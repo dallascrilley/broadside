@@ -47,12 +47,21 @@ _plan_abs_path() {
   fi
 
   # Prefer plan-relative paths, then repo-root-relative.
-  if [[ -n "$plan_dir" && -f "$plan_dir/$raw" ]]; then
-    echo "$plan_dir/$raw"
+  # If neither exists yet, return plan-relative for clearer error messages.
+  local plan_candidate="$plan_dir/$raw"
+  local repo_candidate="$repo_root/$raw"
+
+  if [[ -f "$plan_candidate" ]]; then
+    echo "$plan_candidate"
     return
   fi
 
-  echo "$repo_root/$raw"
+  if [[ -f "$repo_candidate" ]]; then
+    echo "$repo_candidate"
+    return
+  fi
+
+  echo "$plan_candidate"
 }
 
 _plan_abs_dir() {
@@ -259,6 +268,18 @@ cmd_plan() {
     provider=$(jq -r ".sessions[$i].provider" "$plan_file")
     model=$(jq -r ".sessions[$i].model" "$plan_file")
     sync=$(jq -r ".sessions[$i].sync" "$plan_file")
+
+    [[ -n "$session_name" && "$session_name" != "null" ]] || die 2 "Plan session missing 'session' name (index=$i)"
+
+    if [[ -z "$provider" || "$provider" == "null" ]]; then
+      provider="$DEFAULT_PROVIDER"
+    fi
+    if [[ -z "$model" || "$model" == "null" ]]; then
+      model="$DEFAULT_MODEL"
+    fi
+    if [[ -z "$sync" || "$sync" == "null" ]]; then
+      sync="true"
+    fi
 
     local item_count
     item_count="$(_plan_session_item_count "$plan_file" "$i")"
