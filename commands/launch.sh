@@ -192,9 +192,14 @@ cmd_launch() {
   fi
 
   # Session name
-  local base_name
-  base_name=$(basename "$target_dir")
-  local session_name="${SESSION_PREFIX}-${base_name}"
+  local session_name=""
+  if [[ -n "${WIZARD_SESSION:-}" ]]; then
+    session_name="$WIZARD_SESSION"
+  else
+    local base_name
+    base_name=$(basename "$target_dir")
+    session_name="${SESSION_PREFIX}-${base_name}"
+  fi
 
   # Kill existing session if present
   tmux kill-session -t "$session_name" 2>/dev/null || true

@@ -142,6 +142,13 @@ check_provider() {
 
 # Get current wizard session name (from state file, with tmux fallback)
 get_wizard_session() {
+  if [[ -n "${WIZARD_SESSION:-}" ]]; then
+    if tmux has-session -t "$WIZARD_SESSION" 2>/dev/null; then
+      echo "$WIZARD_SESSION"
+      return
+    fi
+  fi
+
   local config_file="$CONFIG_DIR/current-session.json"
   if [[ -f "$config_file" ]]; then
     local session
@@ -164,6 +171,9 @@ has_wizard_session() {
 # Require active wizard session
 require_wizard_session() {
   if ! has_wizard_session; then
+    if [[ -n "${WIZARD_SESSION:-}" ]]; then
+      die 4 "No tmux session found: $WIZARD_SESSION"
+    fi
     die 4 "No wizard session active. Run 'wizard launch' first."
   fi
 }
