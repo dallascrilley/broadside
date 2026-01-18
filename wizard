@@ -27,6 +27,7 @@ ${BOLD}COMMANDS${NC}
   monitor              Live dashboard view of all panes
   wait                 Block until all panes are idle
   recipe               Manage saved workflows
+  plan                 Run a multi-session plan (JSON)
   aggregate            Combine outputs into summary
   report               Generate HTML diff report
   kill                 Kill the wizard session
@@ -37,6 +38,7 @@ ${BOLD}FLAGS${NC}
   --version            Show version
   -v, --verbose        Verbose output
   -q, --quiet          Suppress non-essential output
+  --session <name>     Target tmux session name (overrides auto-detection)
   --no-color           Disable colors
 
 ${BOLD}EXAMPLES${NC}
@@ -94,6 +96,11 @@ main() {
         export QUIET
         shift
         ;;
+      --session)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        export WIZARD_SESSION="$2"
+        shift 2
+        ;;
       --no-color)
         RED='' GREEN='' YELLOW='' BLUE='' CYAN='' BOLD='' DIM='' NC=''
         export RED GREEN YELLOW BLUE CYAN BOLD DIM NC
@@ -149,6 +156,10 @@ main() {
     recipe)
       source "$SCRIPT_DIR/commands/recipe.sh"
       cmd_recipe "$@"
+      ;;
+    plan)
+      source "$SCRIPT_DIR/commands/plan.sh"
+      cmd_plan "$@"
       ;;
     aggregate)
       check_claude

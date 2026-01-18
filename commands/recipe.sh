@@ -441,7 +441,8 @@ recipe_prepare_worktrees() {
   fi
   branch_prefix="${branch_prefix:-wizard}"
 
-  local run_dir="$worktree_root/run-$(date +%Y%m%d-%H%M%S)"
+  local run_dir
+  run_dir="$worktree_root/run-$(date +%Y%m%d-%H%M%S)"
   mkdir -p "$run_dir"
 
   local resolved_base_ref

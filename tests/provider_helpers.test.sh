@@ -32,5 +32,5 @@ assert_ok validate_model_for_provider claude haiku
 assert_fail validate_model_for_provider claude gpt-4.1
 assert_ok validate_model_for_provider codex gpt-4.1
 
-assert_eq "claude --model haiku" "$(build_provider_command claude haiku)"
+assert_eq "claude --dangerously-skip-permissions --model haiku" "$(build_provider_command claude haiku)"
 assert_eq "codex --model gpt-4.1" "$(build_provider_command codex gpt-4.1)"
