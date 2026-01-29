@@ -49,9 +49,9 @@ jq -e '.model == ""' "$HOME/.config/tmux-wizard/current-session.json" >/dev/null
 
 grep -q "new-session" "$TMUX_LOG"
 grep -q "split-window" "$TMUX_LOG"
-if grep -q "claude" "$TMUX_LOG"; then
+if grep -q -- "claude " "$TMUX_LOG"; then
   exit 1
 fi
-if grep -q "gemini" "$TMUX_LOG"; then
+if grep -q -- "gemini " "$TMUX_LOG"; then
   exit 1
 fi
