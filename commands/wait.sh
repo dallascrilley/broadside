@@ -137,6 +137,8 @@ cmd_wait() {
     # Check if all idle
     if [[ $busy_count -eq 0 ]]; then
       echo ""
+      local total_elapsed=$(($(date +%s) - start_time))
+      emit_event "pane.all_idle" "panes=$total_count" "elapsed=${total_elapsed}s"
       log_success "All $total_count panes idle"
       exit 0
     fi

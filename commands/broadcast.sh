@@ -120,6 +120,7 @@ cmd_broadcast() {
   # Send Enter to submit
   tmux send-keys -t "$session" Enter
 
+  emit_event "broadcast.sent" "panes=$pane_count" "prompt_length=${#prompt}"
   log_success "Prompt sent to $pane_count panes"
   echo ""
   echo -e "  ${DIM}Monitor progress:${NC} wizard status --watch"

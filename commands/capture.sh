@@ -137,6 +137,7 @@ cmd_capture() {
     elif [[ "$to_stdout" != "true" ]]; then
       log_success "Captured $count panes to $output_dir/"
     fi
+    emit_event "capture.completed" "panes=$count" "output_dir=${output_dir:-stdout}"
   }
 
   if [[ "$watch" == "true" ]]; then

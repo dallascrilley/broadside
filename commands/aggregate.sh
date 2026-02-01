@@ -161,6 +161,8 @@ cmd_aggregate() {
   else
     echo "$result"
   fi
+
+  emit_event "aggregate.completed" "format=$format" "files=$file_count"
 }
 
 aggregate_concat() {

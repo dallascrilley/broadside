@@ -32,6 +32,7 @@ ${BOLD}COMMANDS${NC}
   report               Generate HTML diff report
   kill                 Kill the wizard session
   cleanup              Remove merged worktrees and branches
+  events               View structured event log
   completion <shell>   Print shell completion script (bash/zsh/fish)
 
 ${BOLD}FLAGS${NC}
@@ -42,6 +43,7 @@ ${BOLD}FLAGS${NC}
   --session <name>     Target tmux session name (overrides auto-detection)
   --no-color           Disable colors
   --dry-run            Preview what would happen without executing
+  --events-off         Disable event logging
 
 ${BOLD}EXAMPLES${NC}
   wizard launch                              # Provider in each subdirectory
@@ -140,6 +142,11 @@ main() {
         export DRY_RUN
         shift
         ;;
+      --events-off)
+        WIZARD_EVENTS_ENABLED=false
+        export WIZARD_EVENTS_ENABLED
+        shift
+        ;;
       -*)
         die 2 "Unknown flag: $1. Run 'wizard --help' for usage."
         ;;
@@ -158,9 +165,15 @@ main() {
   local cmd=$1
   shift
 
-  # Completion doesn't need tmux
+  # Commands that don't need tmux
   if [[ "$cmd" == "completion" ]]; then
     cmd_completion "$@"
+    exit 0
+  fi
+
+  if [[ "$cmd" == "events" ]]; then
+    source "$SCRIPT_DIR/commands/events.sh"
+    cmd_events "$@"
     exit 0
   fi
 

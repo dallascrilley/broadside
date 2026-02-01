@@ -70,6 +70,7 @@ cmd_kill() {
   fi
 
   tmux kill-session -t "$session"
+  emit_event "session.killed" "panes=$pane_count" "session=$session"
   log_success "Killed session: $session"
 
   # Clean up config

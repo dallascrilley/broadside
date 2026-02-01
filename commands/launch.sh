@@ -283,6 +283,8 @@ cmd_launch() {
 }
 EOF
 
+  emit_event "session.created" "dirs=${#dirs[@]}" "model=$model" "provider=$provider" "session=$session_name"
+
   # Output
   log_success "Created session '${CYAN}$session_name${NC}' with ${#dirs[@]} panes"
   echo ""
