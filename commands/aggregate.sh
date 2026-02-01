@@ -86,8 +86,8 @@ cmd_aggregate() {
   # Find input directory
   if [[ -z "$input_dir" ]]; then
     # Find latest wizard-output directory
-    input_dir=$(find ./wizard-output -maxdepth 1 -type d 2>/dev/null | sort -r | head -1)
-    if [[ -z "$input_dir" ]] || [[ "$input_dir" == "./wizard-output" ]]; then
+    input_dir=$(find ./wizard-output -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r | head -1)
+    if [[ -z "$input_dir" ]]; then
       die 1 "No captured output found. Run 'wizard capture' first."
     fi
   fi
