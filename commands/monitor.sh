@@ -116,18 +116,18 @@ render_dashboard() {
     case $status in
       idle)
         status_display="${GREEN}Idle${NC}"
-        ((idle++))
+        idle=$((idle + 1))
         ;;
       busy)
         status_display="${YELLOW}Running${NC}"
-        ((busy++))
+        busy=$((busy + 1))
         ;;
       exited)
         status_display="${RED}Exited${NC}"
-        ((exited++))
+        exited=$((exited + 1))
         ;;
     esac
-    ((total++))
+    total=$((total + 1))
 
     local last_output
     last_output=$(get_last_output "$pane_id")

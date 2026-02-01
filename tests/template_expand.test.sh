@@ -1,25 +1,46 @@
 #!/bin/bash
 # Test: expand_template replaces variables correctly
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
+TMP_DIR="$(mktemp -d)"
+BIN_DIR="$TMP_DIR/bin"
+
+mkdir -p "$BIN_DIR"
+
+cat > "$BIN_DIR/tmux" <<'TMUX'
+#!/bin/bash
+if [[ "$1" == "display-message" ]]; then
+  echo "${PANE_DIR}"
+  exit 0
+fi
+exit 0
+TMUX
+chmod +x "$BIN_DIR/tmux"
+
+cat > "$BIN_DIR/git" <<'GIT'
+#!/bin/bash
+if [[ "$1" == "-C" ]] && [[ "$3" == "branch" ]] && [[ "$4" == "--show-current" ]]; then
+  echo "main"
+  exit 0
+fi
+exit 0
+GIT
+chmod +x "$BIN_DIR/git"
+
+export PATH="$BIN_DIR:$PATH"
+export PANE_DIR="$TMP_DIR/test-project"
+mkdir -p "$PANE_DIR"
+
 # shellcheck source=../lib/common.sh
-source "${SCRIPT_DIR}/lib/common.sh"
+source "$ROOT_DIR/lib/common.sh"
 
 ERRORS=0
 
-# We can't easily test with real tmux panes, but we can test the sed logic
-# by mocking tmux and git calls. For unit testing, we'll test the substitution
-# pattern directly.
-
 # Test 1: Variables that look like template vars get replaced
 template="Fix tests in {{basename}} on branch {{branch}} (pane {{index}})"
-
-# Replace manually to verify the sed pattern works
-result=$(echo "$template" | sed "s|{{dir}}|/tmp/test-project|g")
-result=$(echo "$result" | sed "s|{{basename}}|test-project|g")
-result=$(echo "$result" | sed "s|{{branch}}|main|g")
-result=$(echo "$result" | sed "s|{{index}}|2|g")
-
+result=$(expand_template "$template" "%1" 2)
 expected="Fix tests in test-project on branch main (pane 2)"
 if [[ "$result" != "$expected" ]]; then
   echo "FAIL: template substitution"
@@ -30,7 +51,7 @@ fi
 
 # Test 2: Template with no variables passes through unchanged
 template_plain="No variables here"
-result_plain=$(echo "$template_plain" | sed "s|{{dir}}||g" | sed "s|{{basename}}||g" | sed "s|{{branch}}||g" | sed "s|{{index}}|0|g")
+result_plain=$(expand_template "$template_plain" "%1" 0)
 if [[ "$result_plain" != "No variables here" ]]; then
   echo "FAIL: plain text should pass through unchanged"
   echo "  got: $result_plain"
@@ -39,8 +60,8 @@ fi
 
 # Test 3: Multiple occurrences of same variable
 template_multi="{{basename}} and {{basename}} again"
-result_multi=$(echo "$template_multi" | sed "s|{{basename}}|mydir|g")
-expected_multi="mydir and mydir again"
+result_multi=$(expand_template "$template_multi" "%1" 3)
+expected_multi="test-project and test-project again"
 if [[ "$result_multi" != "$expected_multi" ]]; then
   echo "FAIL: multiple occurrences"
   echo "  expected: $expected_multi"
@@ -49,14 +70,16 @@ if [[ "$result_multi" != "$expected_multi" ]]; then
 fi
 
 # Test 4: Template with path-like dir value
-result_path=$(echo "Working in {{dir}}" | sed "s|{{dir}}|/Users/test/projects/my-app|g")
-expected_path="Working in /Users/test/projects/my-app"
+result_path=$(expand_template "Working in {{dir}}" "%1" 0)
+expected_path="Working in $PANE_DIR"
 if [[ "$result_path" != "$expected_path" ]]; then
   echo "FAIL: path substitution"
   echo "  expected: $expected_path"
   echo "  got:      $result_path"
   ERRORS=$((ERRORS + 1))
 fi
+
+rm -rf "$TMP_DIR"
 
 if [[ $ERRORS -eq 0 ]]; then
   echo "PASS: all template tests passed"

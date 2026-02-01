@@ -163,7 +163,7 @@ _dispatch_from_file() {
       else
         log_dry_run "Pane $((i+1)) ($dir_name): (no prompt)"
       fi
-      ((i++))
+      i=$((i + 1))
     done <<< "$panes"
     return 0
   fi
@@ -172,7 +172,7 @@ _dispatch_from_file() {
     read -rp "Dispatch prompts? [y/N] " confirm
     if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
       log_info "Cancelled"
-      exit 0
+      return 0
     fi
   fi
 
@@ -194,9 +194,9 @@ _dispatch_from_file() {
       dir_name=$(basename "$pane_path")
       log_verbose "Pane $((pane_index+1)) ($dir_name): $to_send"
       send_to_pane "$pane_id" "$to_send"
-      ((sent_count++))
+      sent_count=$((sent_count + 1))
     fi
-    ((pane_index++))
+    pane_index=$((pane_index + 1))
   done <<< "$panes"
 
   # Restore sync
@@ -204,7 +204,7 @@ _dispatch_from_file() {
     tmux setw -t "$session" synchronize-panes on 2>/dev/null
   fi
 
-  emit_event "dispatch.sent" "panes=$sent_count" "total=$pane_count" "mode=file"
+  emit_event_kv "dispatch.sent" "panes" "$sent_count" "total" "$pane_count" "mode" "file"
   log_success "Dispatched prompts to $sent_count panes"
   echo ""
   echo -e "  ${DIM}Monitor progress:${NC} wizard status --watch"
@@ -242,7 +242,7 @@ _dispatch_from_json() {
     read -rp "Dispatch prompts? [y/N] " confirm
     if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
       log_info "Cancelled"
-      exit 0
+      return 0
     fi
   fi
 
@@ -271,9 +271,9 @@ _dispatch_from_json() {
       fi
       log_verbose "Pane $((pane_index+1)) ($dir_name): $to_send"
       send_to_pane "$pane_id" "$to_send"
-      ((sent_count++))
+      sent_count=$((sent_count + 1))
     else
-      ((unmatched_count++))
+      unmatched_count=$((unmatched_count + 1))
       if [[ "$skip_unmatched" != "true" ]]; then
         # Restore sync before dying
         if [[ "$sync_was_on" == "on" ]]; then
@@ -283,7 +283,7 @@ _dispatch_from_json() {
       fi
       log_verbose "Pane $((pane_index+1)) ($dir_name): no matching prompt, skipping"
     fi
-    ((pane_index++))
+    pane_index=$((pane_index + 1))
   done <<< "$panes"
 
   # Restore sync
@@ -291,7 +291,7 @@ _dispatch_from_json() {
     tmux setw -t "$session" synchronize-panes on 2>/dev/null
   fi
 
-  emit_event "dispatch.sent" "panes=$sent_count" "total=$pane_count" "unmatched=$unmatched_count" "mode=json"
+  emit_event_kv "dispatch.sent" "panes" "$sent_count" "total" "$pane_count" "unmatched" "$unmatched_count" "mode" "json"
   log_success "Dispatched prompts to $sent_count panes ($unmatched_count unmatched)"
   echo ""
   echo -e "  ${DIM}Monitor progress:${NC} wizard status --watch"

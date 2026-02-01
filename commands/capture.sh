@@ -110,7 +110,7 @@ cmd_capture() {
         local item
         item=$(build_json_object "$pane_path" "success" "$pane_output")
         json_items+=("$item")
-        ((count++))
+        count=$((count + 1))
       elif [[ "$to_stdout" == "true" ]]; then
         echo "═══════════════════════════════════════════════════════════════"
         echo "PANE: $dir_name ($pane_path)"
@@ -128,7 +128,7 @@ cmd_capture() {
           echo ""
           echo "$pane_output"
         } > "$outfile"
-        ((count++))
+        count=$((count + 1))
       fi
     done <<< "$panes"
 
@@ -137,7 +137,7 @@ cmd_capture() {
     elif [[ "$to_stdout" != "true" ]]; then
       log_success "Captured $count panes to $output_dir/"
     fi
-    emit_event "capture.completed" "panes=$count" "output_dir=${output_dir:-stdout}"
+    emit_event_kv "capture.completed" "panes" "$count" "output_dir" "${output_dir:-stdout}"
   }
 
   if [[ "$watch" == "true" ]]; then

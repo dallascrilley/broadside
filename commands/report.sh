@@ -211,7 +211,7 @@ cmd_report() {
     [[ -z "$dir" ]] && continue
     [[ ! -d "$dir" ]] && continue
 
-    ((++total_repos))
+    total_repos=$((total_repos + 1))
     local repo_name
     repo_name=$(basename "$dir")
 
@@ -245,7 +245,7 @@ cmd_report() {
       [[ -z "$deletions" ]] && deletions=0
 
       if [[ "$files_changed" -gt 0 ]]; then
-        ((++repos_with_changes))
+        repos_with_changes=$((repos_with_changes + 1))
       fi
     fi
 

@@ -73,6 +73,7 @@ cmd_broadcast() {
         exit 0
         ;;
       -f|--file)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         prompt_file="$2"
         shift 2
         ;;
@@ -172,7 +173,7 @@ cmd_broadcast() {
     read -rp "Send prompt? [y/N] " confirm
     if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
       log_info "Cancelled"
-      exit 0
+      return 0
     fi
   fi
 
@@ -188,7 +189,7 @@ cmd_broadcast() {
     panes=$(tmux list-panes -t "$session" -F '#{pane_id}|#{pane_current_path}')
 
     while IFS='|' read -r pane_id pane_path; do
-      ((pane_index++))
+      pane_index=$((pane_index + 1))
 
       # Filter: --panes (1-based index)
       if [[ -n "$pane_filter" ]]; then
@@ -226,7 +227,7 @@ cmd_broadcast() {
       fi
       log_verbose "Pane $pane_index ($pane_id): sending"
       send_to_pane "$pane_id" "$to_send"
-      ((sent_count++))
+      sent_count=$((sent_count + 1))
     done <<< "$panes"
 
     # Restore sync if it was on
@@ -235,7 +236,7 @@ cmd_broadcast() {
     fi
 
     log_info "Broadcasting to $sent_count of $pane_count panes..."
-    emit_event "broadcast.sent" "panes=$sent_count" "total=$pane_count" "prompt_length=${#prompt}" "template=$template_mode" "filtered=true"
+    emit_event_kv "broadcast.sent" "panes" "$sent_count" "total" "$pane_count" "prompt_length" "${#prompt}" "template" "$template_mode" "filtered" "true"
     log_success "Prompt sent to $sent_count panes"
   else
     # Standard sync broadcast
@@ -243,7 +244,7 @@ cmd_broadcast() {
     tmux send-keys -t "$session" "$prompt"
     tmux send-keys -t "$session" Enter
 
-    emit_event "broadcast.sent" "panes=$pane_count" "prompt_length=${#prompt}" "template=false"
+    emit_event_kv "broadcast.sent" "panes" "$pane_count" "prompt_length" "${#prompt}" "template" "false"
     log_success "Prompt sent to $pane_count panes"
   fi
 

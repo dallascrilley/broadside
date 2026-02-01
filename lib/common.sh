@@ -2,6 +2,11 @@
 # Common utilities for tmux-wizard
 # shellcheck disable=SC2034
 
+# Resolve script root directory if not set
+if [[ -z "${SCRIPT_DIR:-}" ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
+fi
+
 # Version
 export WIZARD_VERSION="1.0.0"
 
@@ -221,117 +226,6 @@ ensure_config_dir() {
   mkdir -p "$CONFIG_DIR" "$RECIPES_DIR"
 }
 
-# Git-aware directory detection
-# Get directories with changes relative to a base branch
-# Usage: get_changed_dirs <base_dir> <base_branch> <depth>
-get_changed_dirs_branch() {
-  local base_dir="$1"
-  local base_branch="${2:-main}"
-  local depth="${3:-1}"
-
-  local changed_files
-  changed_files=$(git -C "$base_dir" diff --name-only "${base_branch}...HEAD" 2>/dev/null) || return 1
-
-  _files_to_dirs "$base_dir" "$changed_files" "$depth"
-}
-
-# Get directories with uncommitted changes
-# Usage: get_changed_dirs_uncommitted <base_dir> <depth>
-get_changed_dirs_uncommitted() {
-  local base_dir="$1"
-  local depth="${2:-1}"
-
-  local changed_files
-  changed_files=$(git -C "$base_dir" status --porcelain 2>/dev/null | awk '{print $NF}') || return 1
-
-  _files_to_dirs "$base_dir" "$changed_files" "$depth"
-}
-
-# Map files to parent directories at given depth, dedup
-_files_to_dirs() {
-  local base_dir="$1"
-  local files="$2"
-  local depth="$3"
-
-  local dirs=()
-  while IFS= read -r file; do
-    [[ -z "$file" ]] && continue
-    # Extract directory at specified depth
-    local dir_path
-    dir_path=$(echo "$file" | cut -d'/' -f1-"$depth")
-    local full_path="$base_dir/$dir_path"
-    [[ -d "$full_path" ]] && dirs+=("$full_path")
-  done <<< "$files"
-
-  # Dedup and sort
-  printf '%s\n' "${dirs[@]}" | sort -u
-}
-
-# Filter checks for launch command
-# Returns 0 if directory has the specified file
-check_filter_has_file() {
-  local dir=$1
-  local file=$2
-  [[ -f "$dir/$file" ]]
-}
-
-# Returns 0 if directory is a git repo on the specified branch
-check_filter_branch() {
-  local dir=$1
-  local branch=$2
-  local current_branch
-  current_branch=$(git -C "$dir" branch --show-current 2>/dev/null) || return 1
-  [[ "$current_branch" == "$branch" ]]
-}
-
-# Apply all filters to a directory (AND logic)
-# Returns 0 if directory passes all filters
-check_all_filters() {
-  local dir=$1
-  shift
-  local has_files=("$@")
-
-  # Extract branch filters (passed after a sentinel)
-  local branches=()
-  local in_branches=false
-  local files=()
-
-  for arg in "${has_files[@]}"; do
-    if [[ "$arg" == "__BRANCHES__" ]]; then
-      in_branches=true
-      continue
-    fi
-    if $in_branches; then
-      branches+=("$arg")
-    else
-      files+=("$arg")
-    fi
-  done
-
-  # Check file filters (AND logic)
-  for file in "${files[@]}"; do
-    if ! check_filter_has_file "$dir" "$file"; then
-      return 1
-    fi
-  done
-
-  # Check branch filters (OR logic - directory must be on any one of the specified branches)
-  if [[ ${#branches[@]} -gt 0 ]]; then
-    local branch_match=false
-    for branch in "${branches[@]}"; do
-      if check_filter_branch "$dir" "$branch"; then
-        branch_match=true
-        break
-      fi
-    done
-    if ! $branch_match; then
-      return 1
-    fi
-  fi
-
-  return 0
-}
-
 # JSON helpers (used by capture, aggregate)
 # Escape string for JSON (fallback when jq not available)
 json_escape_string() {
@@ -383,42 +277,6 @@ output_json_array() {
   fi
 }
 
-# Template expansion for per-pane variable interpolation
-# Usage: expand_template "template string" pane_id pane_index
-# Replaces: {{dir}}, {{basename}}, {{branch}}, {{index}}
-expand_template() {
-  local template="$1"
-  local pane_id="$2"
-  local pane_index="$3"
-
-  # Get pane working directory
-  local pane_dir
-  pane_dir=$(tmux display-message -t "$pane_id" -p '#{pane_current_path}' 2>/dev/null || echo "")
-
-  local pane_basename
-  pane_basename=$(basename "$pane_dir" 2>/dev/null || echo "")
-
-  # Get git branch in pane directory
-  local pane_branch
-  pane_branch=$(git -C "$pane_dir" branch --show-current 2>/dev/null || echo "")
-
-  # Replace template variables using bash native substitution (safe, no eval)
-  local result="$template"
-  result="${result//\{\{dir\}\}/${pane_dir}}"
-  result="${result//\{\{basename\}\}/${pane_basename}}"
-  result="${result//\{\{branch\}\}/${pane_branch}}"
-  result="${result//\{\{index\}\}/${pane_index}}"
-
-  printf '%s' "$result"
-}
-
-# Send prompt to a single pane (used by template/filter/dispatch modes)
-send_to_pane() {
-  local pane_id="$1"
-  local prompt="$2"
-  tmux send-keys -t "$pane_id" "$prompt" Enter
-}
-
 # Pane status detection (shared by status, wait, broadcast)
 # Returns: "idle", "busy", or "exited"
 detect_pane_status() {
@@ -442,91 +300,9 @@ detect_pane_status() {
   fi
 }
 
-# Event logging
-# Rotate events file if > 10MB
-_rotate_events_file() {
-  [[ -f "$WIZARD_EVENTS_FILE" ]] || return 0
-  local size
-  size=$(wc -c < "$WIZARD_EVENTS_FILE" 2>/dev/null | tr -d ' ')
-  if [[ "$size" -gt 10485760 ]]; then
-    [[ -f "${WIZARD_EVENTS_FILE}.2" ]] && mv "${WIZARD_EVENTS_FILE}.2" "${WIZARD_EVENTS_FILE}.3"
-    [[ -f "${WIZARD_EVENTS_FILE}.1" ]] && mv "${WIZARD_EVENTS_FILE}.1" "${WIZARD_EVENTS_FILE}.2"
-    mv "$WIZARD_EVENTS_FILE" "${WIZARD_EVENTS_FILE}.1"
-  fi
-}
-
-# Emit a structured JSON event to the events log
-# Usage: emit_event "event.type" key1=val1 key2=val2 ...
-emit_event() {
-  [[ "$WIZARD_EVENTS_ENABLED" == "true" ]] || return 0
-
-  local event_type="$1"
-  shift
-
-  ensure_config_dir
-  _rotate_events_file
-
-  local timestamp
-  timestamp=$(date -Iseconds 2>/dev/null || date +%Y-%m-%dT%H:%M:%S%z)
-
-  local session
-  session=$(get_wizard_session 2>/dev/null || echo "")
-
-  if command -v jq &>/dev/null; then
-    local jq_args=()
-    jq_args+=(--arg ts "$timestamp")
-    jq_args+=(--arg type "$event_type")
-    jq_args+=(--arg session "${session:-none}")
-    local data_expr="{"
-    local first=true
-    for kv in "$@"; do
-      local key="${kv%%=*}"
-      local val="${kv#*=}"
-      jq_args+=(--arg "d_${key}" "$val")
-      if [[ "$first" == "true" ]]; then
-        first=false
-      else
-        data_expr+=","
-      fi
-      data_expr+="\"${key}\":\$d_${key}"
-    done
-    data_expr+="}"
-    jq -n -c "${jq_args[@]}" \
-      "{timestamp:\$ts,type:\$type,session:\$session,data:${data_expr}}" \
-      >> "$WIZARD_EVENTS_FILE" 2>/dev/null
-  else
-    local data="{"
-    local first=true
-    for kv in "$@"; do
-      local key="${kv%%=*}"
-      local val="${kv#*=}"
-      local escaped_val
-      escaped_val=$(json_escape_string "$val")
-      if [[ "$first" == "true" ]]; then
-        first=false
-      else
-        data+=","
-      fi
-      data+="\"${key}\":\"${escaped_val}\""
-    done
-    data+="}"
-    local escaped_session
-    escaped_session=$(json_escape_string "${session:-none}")
-    printf '{"timestamp":"%s","type":"%s","session":"%s","data":%s}\n' \
-      "$timestamp" "$event_type" "$escaped_session" "$data" \
-      >> "$WIZARD_EVENTS_FILE" 2>/dev/null
-  fi
-}
-
-# Parse global flags (call from main)
-parse_global_flags() {
-  while [[ $# -gt 0 ]]; do
-    case $1 in
-      -v|--verbose) VERBOSE=true; shift ;;
-      -q|--quiet) QUIET=true; shift ;;
-      --no-color) RED='' GREEN='' YELLOW='' BLUE='' CYAN='' BOLD='' DIM='' NC=''; shift ;;
-      *) break ;;
-    esac
-  done
-  echo "$@"
-}
+# shellcheck source=lib/git.sh
+source "$SCRIPT_DIR/lib/git.sh"
+# shellcheck source=lib/templates.sh
+source "$SCRIPT_DIR/lib/templates.sh"
+# shellcheck source=lib/events.sh
+source "$SCRIPT_DIR/lib/events.sh"
