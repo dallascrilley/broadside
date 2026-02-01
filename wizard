@@ -32,6 +32,7 @@ ${BOLD}COMMANDS${NC}
   report               Generate HTML diff report
   kill                 Kill the wizard session
   cleanup              Remove merged worktrees and branches
+  completion <shell>   Print shell completion script (bash/zsh/fish)
 
 ${BOLD}FLAGS${NC}
   -h, --help           Show this help
@@ -40,6 +41,7 @@ ${BOLD}FLAGS${NC}
   -q, --quiet          Suppress non-essential output
   --session <name>     Target tmux session name (overrides auto-detection)
   --no-color           Disable colors
+  --dry-run            Preview what would happen without executing
 
 ${BOLD}EXAMPLES${NC}
   wizard launch                              # Provider in each subdirectory
@@ -65,6 +67,33 @@ EOF
 # Version
 version() {
   echo "wizard $WIZARD_VERSION"
+}
+
+# Completion
+cmd_completion() {
+  local shell="${1:-}"
+  case "$shell" in
+    bash)
+      cat "$SCRIPT_DIR/completions/wizard.bash"
+      ;;
+    zsh)
+      cat "$SCRIPT_DIR/completions/wizard.zsh"
+      ;;
+    fish)
+      cat "$SCRIPT_DIR/completions/wizard.fish"
+      ;;
+    "")
+      echo "Usage: wizard completion <bash|zsh|fish>"
+      echo ""
+      echo "Add to your shell config:"
+      echo "  bash: eval \"\$(wizard completion bash)\""
+      echo "  zsh:  eval \"\$(wizard completion zsh)\""
+      echo "  fish: wizard completion fish | source"
+      ;;
+    *)
+      die 2 "Unknown shell: $shell. Supported: bash, zsh, fish"
+      ;;
+  esac
 }
 
 # Main
@@ -106,6 +135,11 @@ main() {
         export RED GREEN YELLOW BLUE CYAN BOLD DIM NC
         shift
         ;;
+      --dry-run)
+        DRY_RUN=true
+        export DRY_RUN
+        shift
+        ;;
       -*)
         die 2 "Unknown flag: $1. Run 'wizard --help' for usage."
         ;;
@@ -123,6 +157,12 @@ main() {
 
   local cmd=$1
   shift
+
+  # Completion doesn't need tmux
+  if [[ "$cmd" == "completion" ]]; then
+    cmd_completion "$@"
+    exit 0
+  fi
 
   # Check dependencies
   check_tmux

@@ -52,6 +52,13 @@ echo ""
 echo "✓ Installed to: $INSTALL_DIR/wizard"
 echo ""
 
+# Install shell completions
+echo "Shell completions available:"
+echo "  bash: eval \"\$(wizard completion bash)\""
+echo "  zsh:  eval \"\$(wizard completion zsh)\""
+echo "  fish: wizard completion fish | source"
+echo ""
+
 # Check if install dir is in PATH
 if [[ ":$PATH:" != *":$INSTALL_DIR:"* ]]; then
   echo "⚠️  $INSTALL_DIR is not in your PATH"
