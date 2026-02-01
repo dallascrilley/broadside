@@ -33,30 +33,7 @@ ${BOLD}SCRIPTING${NC}
 EOF
 }
 
-# Import status detection from status.sh
-detect_pane_status_wait() {
-  local pane_id=$1
-
-  # Get pane info
-  local pane_pid
-  pane_pid=$(tmux display-message -t "$pane_id" -p '#{pane_pid}')
-
-  # Check if process is still running
-  if ! kill -0 "$pane_pid" 2>/dev/null; then
-    echo "exited"
-    return
-  fi
-
-  # Check pane content
-  local last_lines
-  last_lines=$(tmux capture-pane -t "$pane_id" -p -S -5 2>/dev/null | tail -5)
-
-  if echo "$last_lines" | grep -qE '(^>|^\$|^claude>|Human:|You:)'; then
-    echo "idle"
-  else
-    echo "busy"
-  fi
-}
+# detect_pane_status is defined in lib/common.sh
 
 cmd_wait() {
   local timeout=0
@@ -118,7 +95,7 @@ cmd_wait() {
     while read -r pane_id; do
       ((total_count++))
       local status
-      status=$(detect_pane_status_wait "$pane_id")
+      status=$(detect_pane_status "$pane_id")
       if [[ "$status" == "busy" ]]; then
         ((busy_count++))
       fi

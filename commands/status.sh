@@ -25,37 +25,7 @@ ${BOLD}STATUS INDICATORS${NC}
 EOF
 }
 
-# Detect if pane is busy (has recent activity)
-detect_pane_status() {
-  local pane_id=$1
-  local session=$2
-
-  # Get pane info
-  local pane_info
-  pane_info=$(tmux display-message -t "$pane_id" -p '#{pane_pid}|#{pane_current_command}')
-
-  local pane_pid _
-  IFS='|' read -r pane_pid _ <<< "$pane_info"
-
-  # Check if process is still running
-  if ! kill -0 "$pane_pid" 2>/dev/null; then
-    echo "exited"
-    return
-  fi
-
-  # Check pane content for Claude's idle state indicators
-  # Claude CLI shows a prompt when idle
-  local last_lines
-  last_lines=$(tmux capture-pane -t "$pane_id" -p -S -5 2>/dev/null | tail -5)
-
-  # If we see the Claude prompt or ">" at end, it's likely idle
-  if echo "$last_lines" | grep -qE '(^>|^\$|^claude>|Human:|You:)'; then
-    echo "idle"
-  else
-    # Default to busy if we can't tell
-    echo "busy"
-  fi
-}
+# detect_pane_status is defined in lib/common.sh
 
 # Get last meaningful output from pane based on status
 get_last_output() {

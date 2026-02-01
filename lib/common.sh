@@ -373,6 +373,29 @@ send_to_pane() {
   tmux send-keys -t "$pane_id" "$prompt" Enter
 }
 
+# Pane status detection (shared by status, wait, broadcast)
+# Returns: "idle", "busy", or "exited"
+detect_pane_status() {
+  local pane_id=$1
+
+  local pane_pid
+  pane_pid=$(tmux display-message -t "$pane_id" -p '#{pane_pid}' 2>/dev/null)
+
+  if ! kill -0 "$pane_pid" 2>/dev/null; then
+    echo "exited"
+    return
+  fi
+
+  local last_lines
+  last_lines=$(tmux capture-pane -t "$pane_id" -p -S -5 2>/dev/null | tail -5)
+
+  if echo "$last_lines" | grep -qE '(^>|^\$|^claude>|Human:|You:)'; then
+    echo "idle"
+  else
+    echo "busy"
+  fi
+}
+
 # Event logging
 # Rotate events file if > 10MB
 _rotate_events_file() {

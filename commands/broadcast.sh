@@ -16,6 +16,9 @@ ${BOLD}ARGS${NC}
 ${BOLD}FLAGS${NC}
   -f, --file <file>    Read prompt from file
   -t, --template       Enable template variable expansion per pane
+  --only-idle          Only send to idle panes (skip busy/exited)
+  --only-dir <pattern> Only send to panes whose directory matches glob
+  --panes <1,3,5>      Only send to specific pane indices (1-based)
   -y, --yes            Skip confirmation
   -h, --help           Show this help
 
@@ -29,13 +32,28 @@ ${BOLD}EXAMPLES${NC}
   wizard broadcast "Create README.md if missing"
   wizard broadcast --file prompts/audit.txt
   wizard broadcast --template "Fix tests in {{basename}}"
+  wizard broadcast --only-idle "continue working"
+  wizard broadcast --only-dir "api*" "fix the tests"
+  wizard broadcast --panes 1,3 "hello"
   echo "Check for security issues" | wizard broadcast -y
 
 ${BOLD}NOTES${NC}
   • Sends the prompt followed by Enter to all synchronized panes
-  • With --template, sync is temporarily disabled for per-pane delivery
+  • With --template or any filter flag, sync is temporarily disabled
+  • Filters combine with AND logic
   • Use 'wizard status' to monitor progress after broadcasting
 EOF
+}
+
+# Check if a pane index (1-based) is in a comma-separated list
+_pane_in_list() {
+  local index=$1
+  local csv=$2
+  local IFS=','
+  for n in $csv; do
+    [[ "$n" == "$index" ]] && return 0
+  done
+  return 1
 }
 
 cmd_broadcast() {
@@ -43,6 +61,9 @@ cmd_broadcast() {
   local prompt_file=""
   local skip_confirm=false
   local template_mode=false
+  local only_idle=false
+  local only_dir=""
+  local pane_filter=""
 
   # Parse flags
   while [[ $# -gt 0 ]]; do
@@ -59,6 +80,20 @@ cmd_broadcast() {
         template_mode=true
         shift
         ;;
+      --only-idle)
+        only_idle=true
+        shift
+        ;;
+      --only-dir)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        only_dir="$2"
+        shift 2
+        ;;
+      --panes)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        pane_filter="$2"
+        shift 2
+        ;;
       -y|--yes)
         skip_confirm=true
         shift
@@ -72,6 +107,13 @@ cmd_broadcast() {
         ;;
     esac
   done
+
+  # Determine if we need per-pane mode
+  local per_pane_mode=false
+  if [[ "$template_mode" == "true" ]] || [[ "$only_idle" == "true" ]] || \
+     [[ -n "$only_dir" ]] || [[ -n "$pane_filter" ]]; then
+    per_pane_mode=true
+  fi
 
   # Get prompt from file if specified
   if [[ -n "$prompt_file" ]]; then
@@ -107,20 +149,22 @@ cmd_broadcast() {
   fi
   echo -e "${DIM}────────────────────────────────────────${NC}"
   echo ""
+
+  local target_desc="$pane_count panes"
+  [[ "$only_idle" == "true" ]] && target_desc="idle panes"
+  [[ -n "$only_dir" ]] && target_desc="panes matching '$only_dir'"
+  [[ -n "$pane_filter" ]] && target_desc="panes $pane_filter"
+
   if [[ "$template_mode" == "true" ]]; then
-    echo -e "Will expand template and send to ${CYAN}$pane_count${NC} panes in session ${CYAN}$session${NC}"
+    echo -e "Will expand template and send to ${CYAN}${target_desc}${NC} in session ${CYAN}$session${NC}"
   else
-    echo -e "Will send to ${CYAN}$pane_count${NC} panes in session ${CYAN}$session${NC}"
+    echo -e "Will send to ${CYAN}${target_desc}${NC} in session ${CYAN}$session${NC}"
   fi
   echo ""
 
   # Dry-run: show what would be sent and exit
   if is_dry_run; then
-    if [[ "$template_mode" == "true" ]]; then
-      log_dry_run "Would expand template and send to $pane_count panes in session '$session'"
-    else
-      log_dry_run "Would send prompt to $pane_count panes in session '$session'"
-    fi
+    log_dry_run "Would send prompt to $target_desc in session '$session'"
     return 0
   fi
 
@@ -132,38 +176,77 @@ cmd_broadcast() {
     fi
   fi
 
-  log_info "Broadcasting to $pane_count panes..."
-
-  if [[ "$template_mode" == "true" ]]; then
-    # Template mode: disable sync, send per-pane expanded prompt, re-enable sync
+  if [[ "$per_pane_mode" == "true" ]]; then
+    # Per-pane mode: disable sync, iterate panes with filters, re-enable sync
     local sync_was_on
     sync_was_on=$(tmux show-window-options -t "$session" -v synchronize-panes 2>/dev/null || echo "off")
     tmux setw -t "$session" synchronize-panes off 2>/dev/null
 
     local pane_index=0
+    local sent_count=0
     local panes
-    panes=$(tmux list-panes -t "$session" -F '#{pane_id}')
+    panes=$(tmux list-panes -t "$session" -F '#{pane_id}|#{pane_current_path}')
 
-    while read -r pane_id; do
-      local expanded
-      expanded=$(expand_template "$prompt" "$pane_id" "$pane_index")
-      log_verbose "Pane $pane_index ($pane_id): $expanded"
-      send_to_pane "$pane_id" "$expanded"
+    while IFS='|' read -r pane_id pane_path; do
       ((pane_index++))
+
+      # Filter: --panes (1-based index)
+      if [[ -n "$pane_filter" ]]; then
+        if ! _pane_in_list "$pane_index" "$pane_filter"; then
+          log_verbose "Skipping pane $pane_index (not in filter list)"
+          continue
+        fi
+      fi
+
+      # Filter: --only-idle
+      if [[ "$only_idle" == "true" ]]; then
+        local status
+        status=$(detect_pane_status "$pane_id")
+        if [[ "$status" != "idle" ]]; then
+          log_verbose "Skipping pane $pane_index ($status)"
+          continue
+        fi
+      fi
+
+      # Filter: --only-dir
+      if [[ -n "$only_dir" ]]; then
+        local dir_name
+        dir_name=$(basename "$pane_path")
+        # shellcheck disable=SC2254
+        case "$dir_name" in
+          $only_dir) ;; # matches glob
+          *) log_verbose "Skipping pane $pane_index ($dir_name doesn't match $only_dir)"; continue ;;
+        esac
+      fi
+
+      # Send (with template expansion if enabled)
+      local to_send="$prompt"
+      if [[ "$template_mode" == "true" ]]; then
+        to_send=$(expand_template "$prompt" "$pane_id" "$((pane_index - 1))")
+      fi
+      log_verbose "Pane $pane_index ($pane_id): sending"
+      send_to_pane "$pane_id" "$to_send"
+      ((sent_count++))
     done <<< "$panes"
 
     # Restore sync if it was on
     if [[ "$sync_was_on" == "on" ]]; then
       tmux setw -t "$session" synchronize-panes on 2>/dev/null
     fi
+
+    log_info "Broadcasting to $sent_count of $pane_count panes..."
+    emit_event "broadcast.sent" "panes=$sent_count" "total=$pane_count" "prompt_length=${#prompt}" "template=$template_mode" "filtered=true"
+    log_success "Prompt sent to $sent_count panes"
   else
     # Standard sync broadcast
+    log_info "Broadcasting to $pane_count panes..."
     tmux send-keys -t "$session" "$prompt"
     tmux send-keys -t "$session" Enter
+
+    emit_event "broadcast.sent" "panes=$pane_count" "prompt_length=${#prompt}" "template=false"
+    log_success "Prompt sent to $pane_count panes"
   fi
 
-  emit_event "broadcast.sent" "panes=$pane_count" "prompt_length=${#prompt}" "template=$template_mode"
-  log_success "Prompt sent to $pane_count panes"
   echo ""
   echo -e "  ${DIM}Monitor progress:${NC} wizard status --watch"
   echo -e "  ${DIM}Wait for completion:${NC} wizard wait"
