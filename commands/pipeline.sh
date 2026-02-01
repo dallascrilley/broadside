@@ -1,0 +1,267 @@
+#!/bin/bash
+# wizard pipeline - Chain launch->broadcast->wait->capture->aggregate
+
+cmd_pipeline_usage() {
+  cat <<EOF
+${BOLD}wizard pipeline${NC} - Run a complete workflow in one command
+
+${BOLD}USAGE${NC}
+  wizard pipeline [flags] <dirs...>
+
+${BOLD}FLAGS${NC}
+  --prompt <text>        Prompt to broadcast (required unless --prompt-file)
+  --prompt-file <file>   Read prompt from file
+  --template             Expand template variables in prompt
+  --aggregate <format>   Aggregate results: summary, diff, concat (optional)
+  --timeout <sec>        Max seconds to wait for idle (default: 300)
+  --output <dir>         Capture output directory (default: ./wizard-output/<ts>)
+  --on-error <mode>      Error handling: abort, continue (default: abort)
+  --keep-session         Don't kill session after pipeline completes
+  -p, --pattern <glob>   Directory pattern (passed to launch)
+  -m, --model <model>    Model name (passed to launch)
+  --codex                Use Codex provider
+  --gemini               Use Gemini provider
+  --opencode             Use OpenCode provider
+  --no-attach            Don't attach to session (default for pipeline)
+  -y, --yes              Skip confirmation
+  -h, --help             Show this help
+
+${BOLD}EXAMPLES${NC}
+  wizard pipeline --prompt "Run tests" ~/projects/*
+  wizard pipeline --prompt "Check for security issues" --aggregate summary
+  wizard pipeline --prompt-file audit.txt --timeout 600 --output ./results
+  wizard pipeline --template --prompt "Fix tests in {{basename}}" ~/repos/*
+  wizard pipeline --prompt "Create README" --on-error continue --aggregate diff
+
+${BOLD}PIPELINE STEPS${NC}
+  1. Launch panes in target directories
+  2. Broadcast prompt to all panes
+  3. Wait for all panes to become idle
+  4. Capture output from all panes
+  5. Aggregate results (if --aggregate specified)
+  6. Kill session (unless --keep-session)
+EOF
+}
+
+cmd_pipeline() {
+  local prompt=""
+  local prompt_file=""
+  local template_mode=false
+  local aggregate_format=""
+  local timeout=300
+  local output_dir=""
+  local on_error="abort"
+  local keep_session=false
+
+  # Launch passthrough args
+  local launch_args=("--no-attach")
+  local target_dirs=()
+
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      -h|--help)
+        cmd_pipeline_usage
+        exit 0
+        ;;
+      --prompt)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        prompt="$2"
+        shift 2
+        ;;
+      --prompt-file)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        prompt_file="$2"
+        shift 2
+        ;;
+      --template)
+        template_mode=true
+        shift
+        ;;
+      --aggregate)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        aggregate_format="$2"
+        shift 2
+        ;;
+      --timeout)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        timeout="$2"
+        shift 2
+        ;;
+      --output)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        output_dir="$2"
+        shift 2
+        ;;
+      --on-error)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        on_error="$2"
+        shift 2
+        ;;
+      --keep-session)
+        keep_session=true
+        shift
+        ;;
+      -p|--pattern)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        launch_args+=("--pattern" "$2")
+        shift 2
+        ;;
+      -m|--model)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        launch_args+=("--model" "$2")
+        shift 2
+        ;;
+      --codex)
+        launch_args+=("--codex")
+        shift
+        ;;
+      --gemini)
+        launch_args+=("--gemini")
+        shift
+        ;;
+      --opencode)
+        launch_args+=("--opencode")
+        shift
+        ;;
+      --no-attach)
+        shift
+        ;;
+      -y|--yes)
+        # Pipeline auto-confirms sub-commands; flag accepted for compatibility
+        shift
+        ;;
+      -*)
+        die 2 "Unknown flag: $1. Run 'wizard pipeline --help' for usage."
+        ;;
+      *)
+        target_dirs+=("$1")
+        shift
+        ;;
+    esac
+  done
+
+  # Validate on-error mode
+  case "$on_error" in
+    abort|continue) ;;
+    *) die 2 "Invalid --on-error mode: $on_error. Must be abort or continue." ;;
+  esac
+
+  # Get prompt
+  if [[ -n "$prompt_file" ]]; then
+    [[ -f "$prompt_file" ]] || die 1 "File not found: $prompt_file"
+    prompt="$(cat "$prompt_file")"
+  fi
+  if [[ -z "$prompt" ]]; then
+    die 2 "No prompt provided. Use --prompt or --prompt-file."
+  fi
+
+  # Add target dir to launch args (use first dir or cwd)
+  if [[ ${#target_dirs[@]} -gt 0 ]]; then
+    launch_args+=("${target_dirs[0]}")
+  fi
+
+  emit_event "pipeline.started" "timeout=$timeout" "on_error=$on_error"
+
+  local step_num=0
+  local total_steps=4
+  [[ -n "$aggregate_format" ]] && total_steps=5
+  [[ "$keep_session" != "true" ]] && total_steps=$((total_steps + 1))
+
+  _pipeline_step() {
+    ((step_num++))
+    echo -e "\n${BOLD}[$step_num/$total_steps]${NC} $1" >&2
+  }
+
+  _pipeline_fail() {
+    emit_event "pipeline.failed" "step=$1" "error=$2"
+    if [[ "$on_error" == "abort" ]]; then
+      die 1 "Pipeline failed at step: $1 ($2)"
+    else
+      log_warn "Step failed ($on_error mode): $1 ($2)"
+    fi
+  }
+
+  # Step 1: Launch
+  _pipeline_step "Launching panes..."
+  # shellcheck source=launch.sh
+  source "$SCRIPT_DIR/commands/launch.sh"
+  if ! cmd_launch "${launch_args[@]}" 2>&1; then
+    _pipeline_fail "launch" "Failed to create session"
+    return 1
+  fi
+
+  local session
+  session=$(get_wizard_session)
+  [[ -n "$session" ]] || { _pipeline_fail "launch" "No session found after launch"; return 1; }
+
+  # Step 2: Broadcast
+  _pipeline_step "Broadcasting prompt..."
+  # shellcheck source=broadcast.sh
+  source "$SCRIPT_DIR/commands/broadcast.sh"
+  local broadcast_args=("-y")
+  [[ "$template_mode" == "true" ]] && broadcast_args+=("--template")
+  broadcast_args+=("$prompt")
+  if ! cmd_broadcast "${broadcast_args[@]}" 2>&1; then
+    _pipeline_fail "broadcast" "Failed to send prompt"
+  fi
+
+  # Step 3: Wait
+  _pipeline_step "Waiting for panes to become idle (timeout: ${timeout}s)..."
+  # shellcheck source=wait.sh
+  source "$SCRIPT_DIR/commands/wait.sh"
+  if ! cmd_wait --timeout "$timeout" 2>&1; then
+    _pipeline_fail "wait" "Timeout or panes did not become idle"
+  fi
+
+  # Step 4: Capture
+  _pipeline_step "Capturing output..."
+  # shellcheck source=capture.sh
+  source "$SCRIPT_DIR/commands/capture.sh"
+  local capture_args=()
+  if [[ -n "$output_dir" ]]; then
+    capture_args+=("--output" "$output_dir")
+  fi
+  if ! cmd_capture "${capture_args[@]}" 2>&1; then
+    _pipeline_fail "capture" "Failed to capture output"
+  fi
+
+  # Resolve actual output dir (capture creates timestamped subdir)
+  if [[ -z "$output_dir" ]]; then
+    output_dir=$(find ./wizard-output -maxdepth 1 -type d 2>/dev/null | sort -r | head -1)
+  fi
+
+  # Step 5: Aggregate (optional)
+  if [[ -n "$aggregate_format" ]]; then
+    _pipeline_step "Aggregating results ($aggregate_format)..."
+    # shellcheck source=aggregate.sh
+    source "$SCRIPT_DIR/commands/aggregate.sh"
+    local agg_args=("--format" "$aggregate_format")
+    [[ -n "$output_dir" ]] && agg_args+=("--input" "$output_dir")
+    if [[ "$aggregate_format" == "summary" ]]; then
+      check_claude 2>/dev/null || {
+        log_warn "Claude CLI not available, falling back to concat"
+        aggregate_format="concat"
+        agg_args=("--format" "concat")
+        [[ -n "$output_dir" ]] && agg_args+=("--input" "$output_dir")
+      }
+    fi
+    if ! cmd_aggregate "${agg_args[@]}" 2>&1; then
+      _pipeline_fail "aggregate" "Failed to aggregate output"
+    fi
+  fi
+
+  # Step 6: Kill session (unless --keep-session)
+  if [[ "$keep_session" != "true" ]]; then
+    _pipeline_step "Cleaning up session..."
+    # shellcheck source=kill.sh
+    source "$SCRIPT_DIR/commands/kill.sh"
+    cmd_kill -y 2>&1 || true
+  fi
+
+  emit_event "pipeline.completed" "steps=$step_num" "output_dir=${output_dir:-none}"
+
+  echo ""
+  echo -e "${GREEN}${BOLD}Pipeline complete${NC}"
+  [[ -n "$output_dir" ]] && echo -e "  ${DIM}Output:${NC} $output_dir"
+  [[ "$keep_session" == "true" ]] && echo -e "  ${DIM}Session:${NC} $session (kept alive)"
+}

@@ -29,6 +29,7 @@ ${BOLD}COMMANDS${NC}
   wait                 Block until all panes are idle
   recipe               Manage saved workflows
   plan                 Run a multi-session plan (JSON)
+  pipeline             Run launch->broadcast->wait->capture->aggregate
   aggregate            Combine outputs into summary
   report               Generate HTML diff report
   kill                 Kill the wizard session
@@ -218,6 +219,10 @@ main() {
     plan)
       source "$SCRIPT_DIR/commands/plan.sh"
       cmd_plan "$@"
+      ;;
+    pipeline)
+      source "$SCRIPT_DIR/commands/pipeline.sh"
+      cmd_pipeline "$@"
       ;;
     aggregate)
       check_claude
