@@ -288,6 +288,19 @@ cmd_plan() {
 
     log_info "Preparing session: $session_name ($model) with $item_count worktrees"
 
+    # Dry-run: show what would happen without creating worktrees or sessions
+    if is_dry_run; then
+      log_dry_run "Would launch session '$session_name' ($provider/$model) with $item_count worktrees"
+      for ((j = 0; j < item_count; j++)); do
+        local path
+        path="$(_plan_session_item_field "$plan_file" "$i" "$j" "path")"
+        local path_abs
+        path_abs="$(_plan_abs_dir "$repo_root" "$path")"
+        log_dry_run "  Pane $((j + 1)): ${path_abs:-$path}"
+      done
+      continue
+    fi
+
     local dirs=()
     local prompt_texts=()
 

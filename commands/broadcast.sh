@@ -85,7 +85,7 @@ cmd_broadcast() {
   local pane_count
   pane_count=$(tmux list-panes -t "$session" 2>/dev/null | wc -l | tr -d ' ')
 
-  # Show preview and confirm
+  # Show preview
   echo -e "${BOLD}Prompt:${NC}"
   echo -e "${DIM}────────────────────────────────────────${NC}"
   echo "$prompt" | head -10
@@ -96,6 +96,12 @@ cmd_broadcast() {
   echo ""
   echo -e "Will send to ${CYAN}$pane_count${NC} panes in session ${CYAN}$session${NC}"
   echo ""
+
+  # Dry-run: show what would be sent and exit
+  if is_dry_run; then
+    log_dry_run "Would send prompt to $pane_count panes in session '$session'"
+    return 0
+  fi
 
   if [[ "$skip_confirm" != "true" ]] && [[ -t 0 ]]; then
     read -rp "Send prompt? [y/N] " confirm

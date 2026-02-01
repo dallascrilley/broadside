@@ -64,6 +64,11 @@ cmd_kill() {
     fi
   fi
 
+  if is_dry_run; then
+    log_dry_run "Would kill session '$session' ($pane_count panes)"
+    return 0
+  fi
+
   tmux kill-session -t "$session"
   log_success "Killed session: $session"
 

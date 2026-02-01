@@ -30,6 +30,17 @@ fi
 # Logging
 VERBOSE=false
 QUIET=false
+DRY_RUN=false
+
+# Check if dry-run mode is active
+is_dry_run() {
+  [[ "$DRY_RUN" == "true" ]]
+}
+
+# Log a dry-run action (what would happen)
+log_dry_run() {
+  echo -e "${YELLOW}[DRY RUN]${NC} $*" >&2
+}
 
 log_info() {
   [[ "$QUIET" == "true" ]] && return

@@ -213,6 +213,16 @@ cmd_launch() {
     session_name="${SESSION_PREFIX}-${base_name}"
   fi
 
+  # Dry-run: show what would happen and exit
+  if is_dry_run; then
+    log_dry_run "Would create session '$session_name' with ${#dirs[@]} panes"
+    log_dry_run "Provider: $provider, Model: ${model:-none}, Sync: $sync"
+    for dir in "${dirs[@]}"; do
+      log_dry_run "  Pane: $(basename "$dir") ($dir)"
+    done
+    return 0
+  fi
+
   # Kill existing session if present
   tmux kill-session -t "$session_name" 2>/dev/null || true
 
