@@ -17,6 +17,8 @@ ${BOLD}FLAGS${NC}
   --codex               Use Codex provider
   --gemini              Use Gemini provider
   --opencode            Use OpenCode provider
+  --panes-only          Create panes only (no agents started)
+  --no-agents           Alias for --panes-only
   --max <n>             Maximum panes (default: 8, or WIZARD_MAX_PANES)
   --no-sync             Don't enable synchronized panes
   --no-attach           Don't attach to session after creating
@@ -52,6 +54,7 @@ cmd_launch() {
   local max_panes="$DEFAULT_MAX_PANES"
   local sync=true
   local attach=true
+  local panes_only=false
   local filter_files=()
   local filter_branches=()
 
@@ -94,6 +97,10 @@ cmd_launch() {
         provider_override="opencode"
         shift
         ;;
+      --panes-only|--no-agents)
+        panes_only=true
+        shift
+        ;;
       --max)
         [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         max_panes="$2"
@@ -131,17 +138,22 @@ cmd_launch() {
     provider="$provider_override"
   fi
 
-  if [[ "$provider" != "claude" ]] && [[ "$model_override" != "true" ]] && [[ -z "${WIZARD_MODEL:-}" ]]; then
-    die 2 "Model required for provider '$provider'. Provide --model <name>."
-  fi
-
-  check_provider "$provider"
-
-  if ! validate_model_for_provider "$provider" "$model"; then
-    if [[ "$provider" == "claude" ]]; then
-      die 2 "Invalid model: $model. Must be haiku, sonnet, or opus."
+  if $panes_only; then
+    provider="shell"
+    model=""
+  else
+    if [[ "$provider" != "claude" ]] && [[ "$model_override" != "true" ]] && [[ -z "${WIZARD_MODEL:-}" ]]; then
+      die 2 "Model required for provider '$provider'. Provide --model <name>."
     fi
-    die 2 "Invalid model: $model."
+
+    check_provider "$provider"
+
+    if ! validate_model_for_provider "$provider" "$model"; then
+      if [[ "$provider" == "claude" ]]; then
+        die 2 "Invalid model: $model. Must be haiku, sonnet, or opus."
+      fi
+      die 2 "Invalid model: $model."
+    fi
   fi
 
   # Resolve target directory
@@ -204,9 +216,11 @@ cmd_launch() {
   # Kill existing session if present
   tmux kill-session -t "$session_name" 2>/dev/null || true
 
-  # Build provider command with model
-  local provider_cmd
-  provider_cmd="$(build_provider_command "$provider" "$model")" || die 1 "Failed to build provider command."
+  # Build provider command with model (unless panes-only)
+  local provider_cmd=""
+  if ! $panes_only; then
+    provider_cmd="$(build_provider_command "$provider" "$model")" || die 1 "Failed to build provider command."
+  fi
 
   # Build environment flags for tmux (pass through auth tokens)
   local env_flags=""
@@ -216,15 +230,25 @@ cmd_launch() {
   # Create session with first directory
   local first_dir="${dirs[0]}"
   log_verbose "Creating session in: $first_dir"
-  # shellcheck disable=SC2086
-  tmux new-session -d -s "$session_name" -c "$first_dir" $env_flags "$provider_cmd"
+  if $panes_only; then
+    # shellcheck disable=SC2086
+    tmux new-session -d -s "$session_name" -c "$first_dir" $env_flags
+  else
+    # shellcheck disable=SC2086
+    tmux new-session -d -s "$session_name" -c "$first_dir" $env_flags "$provider_cmd"
+  fi
 
   # Add panes for remaining directories
   for ((i = 1; i < ${#dirs[@]}; i++)); do
     local dir="${dirs[$i]}"
     log_verbose "Adding pane: $dir"
-    # shellcheck disable=SC2086
-    tmux split-window -t "$session_name" -c "$dir" $env_flags "$provider_cmd"
+    if $panes_only; then
+      # shellcheck disable=SC2086
+      tmux split-window -t "$session_name" -c "$dir" $env_flags
+    else
+      # shellcheck disable=SC2086
+      tmux split-window -t "$session_name" -c "$dir" $env_flags "$provider_cmd"
+    fi
     tmux select-layout -t "$session_name" tiled
   done
 
@@ -253,7 +277,11 @@ EOF
   log_success "Created session '${CYAN}$session_name${NC}' with ${#dirs[@]} panes"
   echo ""
   echo -e "  ${DIM}Provider:${NC} $provider"
-  echo -e "  ${DIM}Model:${NC}    $model"
+  if [[ -n "$model" ]]; then
+    echo -e "  ${DIM}Model:${NC}    $model"
+  else
+    echo -e "  ${DIM}Model:${NC}    -"
+  fi
   echo -e "  ${DIM}Sync:${NC}     $( $sync && echo 'ON (commands go to all panes)' || echo 'OFF' )"
   echo ""
   echo -e "  ${DIM}Directories:${NC}"

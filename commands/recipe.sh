@@ -377,7 +377,9 @@ recipe_run() {
   # Build launch command
   local launch_args=()
   launch_args+=("$directory")
-  launch_args+=("--model" "$model")
+  if [[ -n "$model" ]]; then
+    launch_args+=("--model" "$model")
+  fi
   [[ -n "$pattern" ]] && launch_args+=("--pattern" "$pattern")
   launch_args+=("--no-attach")
 
