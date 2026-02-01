@@ -22,6 +22,7 @@ ${BOLD}USAGE${NC}
 ${BOLD}COMMANDS${NC}
   launch [dir]          Spawn a provider in directories (default: subdirs of cwd)
   broadcast <prompt>    Send prompt to all panes
+  dispatch             Send unique prompts to each pane
   capture              Capture output from all panes
   status               Show pane status (idle/busy)
   monitor              Live dashboard view of all panes
@@ -189,6 +190,10 @@ main() {
     broadcast)
       source "$SCRIPT_DIR/commands/broadcast.sh"
       cmd_broadcast "$@"
+      ;;
+    dispatch)
+      source "$SCRIPT_DIR/commands/dispatch.sh"
+      cmd_dispatch "$@"
       ;;
     capture)
       source "$SCRIPT_DIR/commands/capture.sh"
