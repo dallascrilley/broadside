@@ -5,8 +5,8 @@ _wizard() {
   local cur prev words cword
   _init_completion || return
 
-  local commands="launch broadcast capture status monitor wait recipe plan aggregate report kill cleanup completion"
-  local global_flags="--help --version --verbose --quiet --session --no-color --dry-run"
+  local commands="launch broadcast dispatch capture status monitor wait recipe plan pipeline aggregate report kill cleanup events completion"
+  local global_flags="--help --version --verbose --quiet --session --no-color --dry-run --events-off"
 
   # Find the subcommand position
   local subcmd=""
@@ -20,11 +20,15 @@ _wizard() {
 
   case "$subcmd" in
     launch)
-      COMPREPLY=($(compgen -W "--pattern --model --codex --gemini --opencode --panes-only --no-agents --max --no-sync --no-attach --filter-has-file --filter-branch --dry-run --help" -- "$cur"))
+      COMPREPLY=($(compgen -W "--pattern --model --codex --gemini --opencode --panes-only --no-agents --max --no-sync --no-attach --filter-has-file --filter-branch --changed --changed-uncommitted --depth --dry-run --help" -- "$cur"))
       return
       ;;
     broadcast)
-      COMPREPLY=($(compgen -W "--file --yes --dry-run --help" -- "$cur"))
+      COMPREPLY=($(compgen -W "--file --template --only-idle --only-dir --panes --yes --dry-run --help" -- "$cur"))
+      return
+      ;;
+    dispatch)
+      COMPREPLY=($(compgen -W "--file --json --template --skip-unmatched --yes --help" -- "$cur"))
       return
       ;;
     capture)
@@ -40,7 +44,7 @@ _wizard() {
       return
       ;;
     wait)
-      COMPREPLY=($(compgen -W "--timeout --help" -- "$cur"))
+      COMPREPLY=($(compgen -W "--timeout --poll --help" -- "$cur"))
       return
       ;;
     recipe)
@@ -74,8 +78,16 @@ _wizard() {
       fi
       return
       ;;
+    pipeline)
+      COMPREPLY=($(compgen -W "--prompt --prompt-file --template --aggregate --timeout --output --on-error --keep-session --pattern --model --codex --gemini --opencode --no-attach --yes --help" -- "$cur"))
+      return
+      ;;
     aggregate)
-      COMPREPLY=($(compgen -W "--format --output --dir --json --help" -- "$cur"))
+      COMPREPLY=($(compgen -W "--format --output --input --dir --json --help" -- "$cur"))
+      return
+      ;;
+    events)
+      COMPREPLY=($(compgen -W "--tail --type --since --json --clear --help" -- "$cur"))
       return
       ;;
     report)

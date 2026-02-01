@@ -12,20 +12,24 @@ complete -c wizard -n '__fish_use_subcommand' -s q -l quiet -d 'Suppress non-ess
 complete -c wizard -n '__fish_use_subcommand' -l session -d 'Target tmux session name' -r
 complete -c wizard -n '__fish_use_subcommand' -l no-color -d 'Disable colors'
 complete -c wizard -n '__fish_use_subcommand' -l dry-run -d 'Preview without executing'
+complete -c wizard -n '__fish_use_subcommand' -l events-off -d 'Disable event logging'
 
 # Subcommands
 complete -c wizard -n '__fish_use_subcommand' -a launch -d 'Spawn a provider in directories'
 complete -c wizard -n '__fish_use_subcommand' -a broadcast -d 'Send prompt to all panes'
+complete -c wizard -n '__fish_use_subcommand' -a dispatch -d 'Send unique prompts to each pane'
 complete -c wizard -n '__fish_use_subcommand' -a capture -d 'Capture output from all panes'
 complete -c wizard -n '__fish_use_subcommand' -a status -d 'Show pane status'
 complete -c wizard -n '__fish_use_subcommand' -a monitor -d 'Live dashboard view'
 complete -c wizard -n '__fish_use_subcommand' -a wait -d 'Block until all panes are idle'
 complete -c wizard -n '__fish_use_subcommand' -a recipe -d 'Manage saved workflows'
 complete -c wizard -n '__fish_use_subcommand' -a plan -d 'Run a multi-session plan'
+complete -c wizard -n '__fish_use_subcommand' -a pipeline -d 'Run launch->broadcast->wait->capture->aggregate'
 complete -c wizard -n '__fish_use_subcommand' -a aggregate -d 'Combine outputs into summary'
 complete -c wizard -n '__fish_use_subcommand' -a report -d 'Generate HTML diff report'
 complete -c wizard -n '__fish_use_subcommand' -a kill -d 'Kill the wizard session'
 complete -c wizard -n '__fish_use_subcommand' -a cleanup -d 'Remove merged worktrees'
+complete -c wizard -n '__fish_use_subcommand' -a events -d 'View structured event log'
 complete -c wizard -n '__fish_use_subcommand' -a completion -d 'Print shell completion script'
 
 # launch
@@ -41,14 +45,29 @@ complete -c wizard -n '__fish_seen_subcommand_from launch' -l no-sync -d 'Disabl
 complete -c wizard -n '__fish_seen_subcommand_from launch' -l no-attach -d 'Do not attach to session'
 complete -c wizard -n '__fish_seen_subcommand_from launch' -l filter-has-file -d 'Only dirs with this file' -r -F
 complete -c wizard -n '__fish_seen_subcommand_from launch' -l filter-branch -d 'Only repos on this branch' -r
+complete -c wizard -n '__fish_seen_subcommand_from launch' -l changed -d 'Only dirs with changes vs base branch' -r
+complete -c wizard -n '__fish_seen_subcommand_from launch' -l changed-uncommitted -d 'Only dirs with uncommitted changes'
+complete -c wizard -n '__fish_seen_subcommand_from launch' -l depth -d 'Directory depth for --changed mapping' -r
 complete -c wizard -n '__fish_seen_subcommand_from launch' -l dry-run -d 'Preview without executing'
 complete -c wizard -n '__fish_seen_subcommand_from launch' -s h -l help -d 'Show help'
 
 # broadcast
 complete -c wizard -n '__fish_seen_subcommand_from broadcast' -s f -l file -d 'Read prompt from file' -r -F
+complete -c wizard -n '__fish_seen_subcommand_from broadcast' -s t -l template -d 'Enable template variable expansion'
+complete -c wizard -n '__fish_seen_subcommand_from broadcast' -l only-idle -d 'Only send to idle panes'
+complete -c wizard -n '__fish_seen_subcommand_from broadcast' -l only-dir -d 'Only send to panes matching glob' -r
+complete -c wizard -n '__fish_seen_subcommand_from broadcast' -l panes -d 'Only send to specific pane indices' -r
 complete -c wizard -n '__fish_seen_subcommand_from broadcast' -s y -l yes -d 'Skip confirmation'
 complete -c wizard -n '__fish_seen_subcommand_from broadcast' -l dry-run -d 'Preview without executing'
 complete -c wizard -n '__fish_seen_subcommand_from broadcast' -s h -l help -d 'Show help'
+
+# dispatch
+complete -c wizard -n '__fish_seen_subcommand_from dispatch' -l file -d 'Prompts file (line N = pane N)' -r -F
+complete -c wizard -n '__fish_seen_subcommand_from dispatch' -l json -d 'JSON map file (dir -> prompt)' -r -F
+complete -c wizard -n '__fish_seen_subcommand_from dispatch' -l template -d 'Expand template variables'
+complete -c wizard -n '__fish_seen_subcommand_from dispatch' -l skip-unmatched -d 'Skip panes without matching prompt'
+complete -c wizard -n '__fish_seen_subcommand_from dispatch' -s y -l yes -d 'Skip confirmation'
+complete -c wizard -n '__fish_seen_subcommand_from dispatch' -s h -l help -d 'Show help'
 
 # capture
 complete -c wizard -n '__fish_seen_subcommand_from capture' -s o -l output -d 'Output directory' -r -a '(__fish_complete_directories)'
@@ -63,7 +82,8 @@ complete -c wizard -n '__fish_seen_subcommand_from status' -l watch -d 'Live upd
 complete -c wizard -n '__fish_seen_subcommand_from status' -s h -l help -d 'Show help'
 
 # wait
-complete -c wizard -n '__fish_seen_subcommand_from wait' -l timeout -d 'Timeout in seconds' -r
+complete -c wizard -n '__fish_seen_subcommand_from wait' -s t -l timeout -d 'Timeout in seconds' -r
+complete -c wizard -n '__fish_seen_subcommand_from wait' -l poll -d 'Poll interval in seconds' -r
 complete -c wizard -n '__fish_seen_subcommand_from wait' -s h -l help -d 'Show help'
 
 # recipe
@@ -81,6 +101,24 @@ complete -c wizard -n '__fish_seen_subcommand_from plan' -l force -d 'Kill/recre
 complete -c wizard -n '__fish_seen_subcommand_from plan' -l no-prompts -d 'Skip sending prompts'
 complete -c wizard -n '__fish_seen_subcommand_from plan' -l dry-run -d 'Preview without executing'
 complete -c wizard -n '__fish_seen_subcommand_from plan' -s h -l help -d 'Show help'
+
+# pipeline
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l prompt -d 'Prompt to broadcast' -r
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l prompt-file -d 'Read prompt from file' -r -F
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l template -d 'Expand template variables'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l aggregate -d 'Aggregate format' -r -a 'summary diff concat'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l timeout -d 'Max seconds to wait' -r
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l output -d 'Capture output directory' -r -a '(__fish_complete_directories)'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l on-error -d 'Error handling mode' -r -a 'abort continue'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l keep-session -d 'Keep session after pipeline'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -s p -l pattern -d 'Directory pattern' -r
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -s m -l model -d 'Model name' -r -a 'haiku sonnet opus'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l codex -d 'Use Codex provider'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l gemini -d 'Use Gemini provider'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l opencode -d 'Use OpenCode provider'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l no-attach -d 'Do not attach to session'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -s y -l yes -d 'Skip confirmation'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -s h -l help -d 'Show help'
 
 # aggregate
 complete -c wizard -n '__fish_seen_subcommand_from aggregate' -l format -d 'Output format' -r -a 'summary diff concat'
@@ -105,6 +143,14 @@ complete -c wizard -n '__fish_seen_subcommand_from cleanup' -s f -l force -d 'Re
 complete -c wizard -n '__fish_seen_subcommand_from cleanup' -s a -l all -d 'Also remove empty run dirs'
 complete -c wizard -n '__fish_seen_subcommand_from cleanup' -s d -l dir -d 'Worktree root directory' -r -a '(__fish_complete_directories)'
 complete -c wizard -n '__fish_seen_subcommand_from cleanup' -s h -l help -d 'Show help'
+
+# events
+complete -c wizard -n '__fish_seen_subcommand_from events' -l tail -d 'Show last N events' -r
+complete -c wizard -n '__fish_seen_subcommand_from events' -l type -d 'Filter by event type' -r -a 'session.created session.killed broadcast.sent capture.completed aggregate.completed pane.all_idle dispatch.sent pipeline.started pipeline.completed'
+complete -c wizard -n '__fish_seen_subcommand_from events' -l since -d 'Show events after timestamp' -r
+complete -c wizard -n '__fish_seen_subcommand_from events' -l json -d 'Raw JSONL output'
+complete -c wizard -n '__fish_seen_subcommand_from events' -l clear -d 'Clear the event log'
+complete -c wizard -n '__fish_seen_subcommand_from events' -s h -l help -d 'Show help'
 
 # completion
 complete -c wizard -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish' -d 'Shell type'

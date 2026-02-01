@@ -7,16 +7,19 @@ _wizard() {
   commands=(
     'launch:Spawn a provider in directories'
     'broadcast:Send prompt to all panes'
+    'dispatch:Send unique prompts to each pane'
     'capture:Capture output from all panes'
     'status:Show pane status (idle/busy)'
     'monitor:Live dashboard view of all panes'
     'wait:Block until all panes are idle'
     'recipe:Manage saved workflows'
     'plan:Run a multi-session plan (JSON)'
+    'pipeline:Run launch->broadcast->wait->capture->aggregate'
     'aggregate:Combine outputs into summary'
     'report:Generate HTML diff report'
     'kill:Kill the wizard session'
     'cleanup:Remove merged worktrees and branches'
+    'events:View structured event log'
     'completion:Print shell completion script'
   )
 
@@ -28,6 +31,7 @@ _wizard() {
     '--session[Target tmux session name]:session:' \
     '--no-color[Disable colors]' \
     '--dry-run[Preview without executing]' \
+    '--events-off[Disable event logging]' \
     '1:command:->cmds' \
     '*::arg:->args'
 
@@ -51,6 +55,9 @@ _wizard() {
             '--no-attach[Do not attach to session]' \
             '*--filter-has-file[Only dirs with this file]:file:_files' \
             '*--filter-branch[Only repos on this branch]:branch:' \
+            '--changed=[Only dirs with changes vs base branch]:branch:' \
+            '--changed-uncommitted[Only dirs with uncommitted changes]' \
+            '--depth[Directory depth for --changed mapping]:depth:' \
             '--dry-run[Preview without executing]' \
             '(-h --help)'{-h,--help}'[Show help]' \
             '1:directory:_directories'
@@ -58,10 +65,23 @@ _wizard() {
         broadcast)
           _arguments \
             '(-f --file)'{-f,--file}'[Read prompt from file]:file:_files' \
+            '(-t --template)'{-t,--template}'[Enable template variable expansion]' \
+            '--only-idle[Only send to idle panes]' \
+            '--only-dir[Only send to panes matching glob]:pattern:' \
+            '--panes[Only send to specific pane indices]:indices:' \
             '(-y --yes)'{-y,--yes}'[Skip confirmation]' \
             '--dry-run[Preview without executing]' \
             '(-h --help)'{-h,--help}'[Show help]' \
             '1:prompt:'
+          ;;
+        dispatch)
+          _arguments \
+            '--file[Prompts file (line N = pane N)]:file:_files' \
+            '--json[JSON map file (dir -> prompt)]:file:_files -g "*.json"' \
+            '--template[Expand template variables]' \
+            '--skip-unmatched[Skip panes without matching prompt]' \
+            '(-y --yes)'{-y,--yes}'[Skip confirmation]' \
+            '(-h --help)'{-h,--help}'[Show help]'
           ;;
         capture)
           _arguments \
@@ -79,7 +99,8 @@ _wizard() {
           ;;
         wait)
           _arguments \
-            '--timeout[Timeout in seconds]:seconds:' \
+            '(-t --timeout)'{-t,--timeout}'[Timeout in seconds]:seconds:' \
+            '--poll[Poll interval in seconds]:seconds:' \
             '(-h --help)'{-h,--help}'[Show help]'
           ;;
         recipe)
@@ -110,10 +131,31 @@ _wizard() {
             '--no-prompts[Skip sending prompts]' \
             '--dry-run[Preview without executing]'
           ;;
+        pipeline)
+          _arguments \
+            '--prompt[Prompt to broadcast]:prompt:' \
+            '--prompt-file[Read prompt from file]:file:_files' \
+            '--template[Expand template variables]' \
+            '--aggregate[Aggregate format]:format:(summary diff concat)' \
+            '--timeout[Max seconds to wait]:seconds:' \
+            '--output[Capture output directory]:dir:_directories' \
+            '--on-error[Error handling mode]:mode:(abort continue)' \
+            '--keep-session[Keep session after pipeline]' \
+            '(-p --pattern)'{-p,--pattern}'[Directory pattern]:pattern:' \
+            '(-m --model)'{-m,--model}'[Model name]:model:(haiku sonnet opus)' \
+            '--codex[Use Codex provider]' \
+            '--gemini[Use Gemini provider]' \
+            '--opencode[Use OpenCode provider]' \
+            '--no-attach[Do not attach to session]' \
+            '(-y --yes)'{-y,--yes}'[Skip confirmation]' \
+            '(-h --help)'{-h,--help}'[Show help]' \
+            '*:directory:_directories'
+          ;;
         aggregate)
           _arguments \
             '--format[Output format]:format:(summary diff concat)' \
             '(-o --output)'{-o,--output}'[Output file]:file:_files' \
+            '--input[Input directory]:dir:_directories' \
             '--dir[Input directory]:dir:_directories' \
             '--json[JSON output]' \
             '(-h --help)'{-h,--help}'[Show help]'
@@ -136,6 +178,15 @@ _wizard() {
             '(-f --force)'{-f,--force}'[Remove all worktrees]' \
             '(-a --all)'{-a,--all}'[Also remove empty run directories]' \
             '(-d --dir)'{-d,--dir}'[Worktree root directory]:dir:_directories' \
+            '(-h --help)'{-h,--help}'[Show help]'
+          ;;
+        events)
+          _arguments \
+            '--tail[Show last N events]:count:' \
+            '--type[Filter by event type]:type:(session.created session.killed broadcast.sent capture.completed aggregate.completed pane.all_idle dispatch.sent pipeline.started pipeline.completed)' \
+            '--since[Show events after timestamp]:timestamp:' \
+            '--json[Raw JSONL output]' \
+            '--clear[Clear the event log]' \
             '(-h --help)'{-h,--help}'[Show help]'
           ;;
         completion)
