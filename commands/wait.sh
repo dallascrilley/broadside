@@ -93,11 +93,11 @@ cmd_wait() {
     pane_ids=$(tmux list-panes -t "$session" -F '#{pane_id}')
 
     while read -r pane_id; do
-      ((total_count++))
+      total_count=$((total_count + 1))
       local status
       status=$(detect_pane_status "$pane_id")
       if [[ "$status" == "busy" ]]; then
-        ((busy_count++))
+        busy_count=$((busy_count + 1))
       fi
     done <<< "$pane_ids"
 
@@ -115,7 +115,7 @@ cmd_wait() {
     if [[ $busy_count -eq 0 ]]; then
       echo ""
       local total_elapsed=$(($(date +%s) - start_time))
-      emit_event "pane.all_idle" "panes=$total_count" "elapsed=${total_elapsed}s"
+      emit_event_kv "pane.all_idle" "panes" "$total_count" "elapsed" "${total_elapsed}s"
       log_success "All $total_count panes idle"
       exit 0
     fi

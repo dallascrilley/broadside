@@ -160,7 +160,22 @@ cmd_pipeline() {
     launch_args+=("${target_dirs[0]}")
   fi
 
-  emit_event "pipeline.started" "timeout=$timeout" "on_error=$on_error"
+  local wizard_cmd=("$SCRIPT_DIR/wizard")
+  [[ "$VERBOSE" == "true" ]] && wizard_cmd+=("-v")
+  [[ "$QUIET" == "true" ]] && wizard_cmd+=("-q")
+  [[ "$DRY_RUN" == "true" ]] && wizard_cmd+=("--dry-run")
+  [[ "$WIZARD_EVENTS_ENABLED" != "true" ]] && wizard_cmd+=("--events-off")
+  [[ -n "${WIZARD_SESSION:-}" ]] && wizard_cmd+=("--session" "$WIZARD_SESSION")
+  if [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-}" != "dumb" ]] && \
+     [[ -z "$RED" && -z "$GREEN" && -z "$BLUE" ]]; then
+    wizard_cmd+=("--no-color")
+  fi
+
+  _run_wizard() {
+    "${wizard_cmd[@]}" "$@"
+  }
+
+  emit_event_kv "pipeline.started" "timeout" "$timeout" "on_error" "$on_error"
 
   local step_num=0
   local total_steps=4
@@ -168,12 +183,12 @@ cmd_pipeline() {
   [[ "$keep_session" != "true" ]] && total_steps=$((total_steps + 1))
 
   _pipeline_step() {
-    ((step_num++))
+    step_num=$((step_num + 1))
     echo -e "\n${BOLD}[$step_num/$total_steps]${NC} $1" >&2
   }
 
   _pipeline_fail() {
-    emit_event "pipeline.failed" "step=$1" "error=$2"
+    emit_event_kv "pipeline.failed" "step" "$1" "error" "$2"
     if [[ "$on_error" == "abort" ]]; then
       die 1 "Pipeline failed at step: $1 ($2)"
     else
@@ -183,9 +198,7 @@ cmd_pipeline() {
 
   # Step 1: Launch
   _pipeline_step "Launching panes..."
-  # shellcheck source=launch.sh
-  source "$SCRIPT_DIR/commands/launch.sh"
-  if ! cmd_launch "${launch_args[@]}" 2>&1; then
+  if ! _run_wizard launch "${launch_args[@]}" 2>&1; then
     _pipeline_fail "launch" "Failed to create session"
     return 1
   fi
@@ -196,45 +209,37 @@ cmd_pipeline() {
 
   # Step 2: Broadcast
   _pipeline_step "Broadcasting prompt..."
-  # shellcheck source=broadcast.sh
-  source "$SCRIPT_DIR/commands/broadcast.sh"
   local broadcast_args=("-y")
   [[ "$template_mode" == "true" ]] && broadcast_args+=("--template")
   broadcast_args+=("$prompt")
-  if ! cmd_broadcast "${broadcast_args[@]}" 2>&1; then
+  if ! _run_wizard broadcast "${broadcast_args[@]}" 2>&1; then
     _pipeline_fail "broadcast" "Failed to send prompt"
   fi
 
   # Step 3: Wait
   _pipeline_step "Waiting for panes to become idle (timeout: ${timeout}s)..."
-  # shellcheck source=wait.sh
-  source "$SCRIPT_DIR/commands/wait.sh"
-  if ! cmd_wait --timeout "$timeout" 2>&1; then
+  if ! _run_wizard wait --timeout "$timeout" 2>&1; then
     _pipeline_fail "wait" "Timeout or panes did not become idle"
   fi
 
   # Step 4: Capture
   _pipeline_step "Capturing output..."
-  # shellcheck source=capture.sh
-  source "$SCRIPT_DIR/commands/capture.sh"
   local capture_args=()
   if [[ -n "$output_dir" ]]; then
     capture_args+=("--output" "$output_dir")
   fi
-  if ! cmd_capture "${capture_args[@]}" 2>&1; then
+  if ! _run_wizard capture "${capture_args[@]}" 2>&1; then
     _pipeline_fail "capture" "Failed to capture output"
   fi
 
   # Resolve actual output dir (capture creates timestamped subdir)
   if [[ -z "$output_dir" ]]; then
-    output_dir=$(find ./wizard-output -maxdepth 1 -type d 2>/dev/null | sort -r | head -1)
+    output_dir=$(find ./wizard-output -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r | head -1)
   fi
 
   # Step 5: Aggregate (optional)
   if [[ -n "$aggregate_format" ]]; then
     _pipeline_step "Aggregating results ($aggregate_format)..."
-    # shellcheck source=aggregate.sh
-    source "$SCRIPT_DIR/commands/aggregate.sh"
     local agg_args=("--format" "$aggregate_format")
     [[ -n "$output_dir" ]] && agg_args+=("--input" "$output_dir")
     if [[ "$aggregate_format" == "summary" ]]; then
@@ -245,7 +250,7 @@ cmd_pipeline() {
         [[ -n "$output_dir" ]] && agg_args+=("--input" "$output_dir")
       }
     fi
-    if ! cmd_aggregate "${agg_args[@]}" 2>&1; then
+    if ! _run_wizard aggregate "${agg_args[@]}" 2>&1; then
       _pipeline_fail "aggregate" "Failed to aggregate output"
     fi
   fi
@@ -253,12 +258,10 @@ cmd_pipeline() {
   # Step 6: Kill session (unless --keep-session)
   if [[ "$keep_session" != "true" ]]; then
     _pipeline_step "Cleaning up session..."
-    # shellcheck source=kill.sh
-    source "$SCRIPT_DIR/commands/kill.sh"
-    cmd_kill -y 2>&1 || true
+    _run_wizard kill -y 2>&1 || true
   fi
 
-  emit_event "pipeline.completed" "steps=$step_num" "output_dir=${output_dir:-none}"
+  emit_event_kv "pipeline.completed" "steps" "$step_num" "output_dir" "${output_dir:-none}"
 
   echo ""
   echo -e "${GREEN}${BOLD}Pipeline complete${NC}"

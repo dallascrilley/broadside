@@ -162,7 +162,7 @@ cmd_aggregate() {
     echo "$result"
   fi
 
-  emit_event "aggregate.completed" "format=$format" "files=$file_count"
+  emit_event_kv "aggregate.completed" "format" "$format" "files" "$file_count"
 }
 
 aggregate_concat() {

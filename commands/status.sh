@@ -110,16 +110,16 @@ cmd_status() {
       dir_name=$(basename "$pane_path")
 
       local status
-      status=$(detect_pane_status "$pane_id" "$session")
+      status=$(detect_pane_status "$pane_id")
 
       local last_output
       last_output=$(get_last_output "$pane_id" "$status")
 
-      ((total++))
+      total=$((total + 1))
       case $status in
-        idle) ((idle++)); status_icon="${GREEN}● idle${NC}" ;;
-        busy) ((busy++)); status_icon="${YELLOW}● busy${NC}" ;;
-        exited) ((exited++)); status_icon="${RED}● exited${NC}" ;;
+        idle) idle=$((idle + 1)); status_icon="${GREEN}● idle${NC}" ;;
+        busy) busy=$((busy + 1)); status_icon="${YELLOW}● busy${NC}" ;;
+        exited) exited=$((exited + 1)); status_icon="${RED}● exited${NC}" ;;
       esac
 
       if [[ "$json_output" == "true" ]]; then

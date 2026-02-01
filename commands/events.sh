@@ -96,38 +96,36 @@ cmd_events() {
     return 0
   fi
 
+  _filter_since() {
+    local since_ts="$1"
+    awk -v since="$since_ts" '
+      match($0, /"timestamp":"[^"]*"/) {
+        ts=substr($0, RSTART+13, RLENGTH-14)
+        if (ts >= since) print $0
+      }
+    '
+  }
+
   local lines
-  lines=$(cat "$WIZARD_EVENTS_FILE")
-
-  # Filter by type
-  if [[ -n "$filter_type" ]]; then
-    if command -v jq &>/dev/null; then
-      lines=$(echo "$lines" | jq -c --arg t "$filter_type" 'select(.type == $t)')
+  if command -v jq &>/dev/null; then
+    lines=$(jq -c --arg t "$filter_type" --arg s "$since" \
+      'select(( $t == "" or .type == $t) and ($s == "" or .timestamp >= $s))' \
+      "$WIZARD_EVENTS_FILE" | tail -n "$tail_count")
+  else
+    if [[ -n "$filter_type" ]]; then
+      if [[ -n "$since" ]]; then
+        lines=$(grep "\"type\":\"${filter_type}\"" "$WIZARD_EVENTS_FILE" | _filter_since "$since" | tail -n "$tail_count")
+      else
+        lines=$(grep "\"type\":\"${filter_type}\"" "$WIZARD_EVENTS_FILE" | tail -n "$tail_count")
+      fi
     else
-      lines=$(echo "$lines" | grep "\"type\":\"${filter_type}\"")
+      if [[ -n "$since" ]]; then
+        lines=$(cat "$WIZARD_EVENTS_FILE" | _filter_since "$since" | tail -n "$tail_count")
+      else
+        lines=$(tail -n "$tail_count" "$WIZARD_EVENTS_FILE")
+      fi
     fi
   fi
-
-  # Filter by since
-  if [[ -n "$since" ]]; then
-    if command -v jq &>/dev/null; then
-      lines=$(echo "$lines" | jq -c --arg s "$since" 'select(.timestamp >= $s)')
-    else
-      # Fallback: simple string comparison (ISO 8601 sorts lexically)
-      local filtered=""
-      while IFS= read -r line; do
-        local ts
-        ts=$(echo "$line" | grep -o '"timestamp":"[^"]*"' | cut -d'"' -f4)
-        if [[ "$ts" > "$since" ]] || [[ "$ts" == "$since" ]]; then
-          filtered+="${line}"$'\n'
-        fi
-      done <<< "$lines"
-      lines="$filtered"
-    fi
-  fi
-
-  # Tail
-  lines=$(echo "$lines" | grep -v '^$' | tail -n "$tail_count")
 
   if [[ -z "$lines" ]]; then
     log_info "No matching events"

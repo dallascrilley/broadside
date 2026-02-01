@@ -24,7 +24,7 @@ ${BOLD}FLAGS${NC}
   --no-attach           Don't attach to session after creating
   --filter-has-file <f> Only include dirs with this file (repeatable, AND logic)
   --filter-branch <b>   Only include git repos on this branch (repeatable, OR logic)
-  --changed [base]      Only dirs with changes vs base branch (default: main)
+  --changed[=base]      Only dirs with changes vs base branch (default: main)
   --changed-uncommitted Only dirs with uncommitted changes
   --depth <n>           Directory depth for --changed mapping (default: 1)
   -h, --help            Show this help
@@ -41,7 +41,7 @@ ${BOLD}EXAMPLES${NC}
   wizard launch --filter-branch main         # Only repos on main branch
   wizard launch --filter-has-file Cargo.toml --filter-branch dev  # Rust on dev
   wizard launch --changed                    # Only dirs with changes vs main
-  wizard launch --changed develop            # Only dirs with changes vs develop
+  wizard launch --changed=develop            # Only dirs with changes vs develop
   wizard launch --changed-uncommitted        # Only dirs with uncommitted changes
 
 ${BOLD}MODELS${NC}
@@ -133,15 +133,13 @@ cmd_launch() {
         filter_branches+=("$2")
         shift 2
         ;;
+      --changed=*)
+        changed_base="${1#*=}"
+        shift
+        ;;
       --changed)
-        # Optional base branch argument (peek at next arg)
-        if [[ $# -ge 2 ]] && [[ "$2" != -* ]]; then
-          changed_base="$2"
-          shift 2
-        else
-          changed_base="main"
-          shift
-        fi
+        changed_base="main"
+        shift
         ;;
       --changed-uncommitted)
         changed_uncommitted=true
@@ -348,7 +346,7 @@ cmd_launch() {
 }
 EOF
 
-  emit_event "session.created" "dirs=${#dirs[@]}" "model=$model" "provider=$provider" "session=$session_name"
+  emit_event_kv "session.created" "dirs" "${#dirs[@]}" "model" "$model" "provider" "$provider" "session" "$session_name"
 
   # Output
   log_success "Created session '${CYAN}$session_name${NC}' with ${#dirs[@]} panes"
