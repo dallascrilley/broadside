@@ -15,17 +15,25 @@ ${BOLD}ARGS${NC}
 
 ${BOLD}FLAGS${NC}
   -f, --file <file>    Read prompt from file
+  -t, --template       Enable template variable expansion per pane
   -y, --yes            Skip confirmation
   -h, --help           Show this help
+
+${BOLD}TEMPLATE VARIABLES${NC}
+  {{dir}}              Full path of pane's working directory
+  {{basename}}         Directory name only
+  {{branch}}           Current git branch in pane directory
+  {{index}}            Pane index (0-based)
 
 ${BOLD}EXAMPLES${NC}
   wizard broadcast "Create README.md if missing"
   wizard broadcast --file prompts/audit.txt
+  wizard broadcast --template "Fix tests in {{basename}}"
   echo "Check for security issues" | wizard broadcast -y
 
 ${BOLD}NOTES${NC}
   • Sends the prompt followed by Enter to all synchronized panes
-  • Panes must have sync enabled (default with wizard launch)
+  • With --template, sync is temporarily disabled for per-pane delivery
   • Use 'wizard status' to monitor progress after broadcasting
 EOF
 }
@@ -34,6 +42,7 @@ cmd_broadcast() {
   local prompt=""
   local prompt_file=""
   local skip_confirm=false
+  local template_mode=false
 
   # Parse flags
   while [[ $# -gt 0 ]]; do
@@ -45,6 +54,10 @@ cmd_broadcast() {
       -f|--file)
         prompt_file="$2"
         shift 2
+        ;;
+      -t|--template)
+        template_mode=true
+        shift
         ;;
       -y|--yes)
         skip_confirm=true
@@ -94,12 +107,20 @@ cmd_broadcast() {
   fi
   echo -e "${DIM}────────────────────────────────────────${NC}"
   echo ""
-  echo -e "Will send to ${CYAN}$pane_count${NC} panes in session ${CYAN}$session${NC}"
+  if [[ "$template_mode" == "true" ]]; then
+    echo -e "Will expand template and send to ${CYAN}$pane_count${NC} panes in session ${CYAN}$session${NC}"
+  else
+    echo -e "Will send to ${CYAN}$pane_count${NC} panes in session ${CYAN}$session${NC}"
+  fi
   echo ""
 
   # Dry-run: show what would be sent and exit
   if is_dry_run; then
-    log_dry_run "Would send prompt to $pane_count panes in session '$session'"
+    if [[ "$template_mode" == "true" ]]; then
+      log_dry_run "Would expand template and send to $pane_count panes in session '$session'"
+    else
+      log_dry_run "Would send prompt to $pane_count panes in session '$session'"
+    fi
     return 0
   fi
 
@@ -111,16 +132,37 @@ cmd_broadcast() {
     fi
   fi
 
-  # Send to all panes (sync should be on, but we'll send to first pane)
-  # The synchronized-panes setting will broadcast to all
   log_info "Broadcasting to $pane_count panes..."
 
-  # Send the prompt text
-  tmux send-keys -t "$session" "$prompt"
-  # Send Enter to submit
-  tmux send-keys -t "$session" Enter
+  if [[ "$template_mode" == "true" ]]; then
+    # Template mode: disable sync, send per-pane expanded prompt, re-enable sync
+    local sync_was_on
+    sync_was_on=$(tmux show-window-options -t "$session" -v synchronize-panes 2>/dev/null || echo "off")
+    tmux setw -t "$session" synchronize-panes off 2>/dev/null
 
-  emit_event "broadcast.sent" "panes=$pane_count" "prompt_length=${#prompt}"
+    local pane_index=0
+    local panes
+    panes=$(tmux list-panes -t "$session" -F '#{pane_id}')
+
+    while read -r pane_id; do
+      local expanded
+      expanded=$(expand_template "$prompt" "$pane_id" "$pane_index")
+      log_verbose "Pane $pane_index ($pane_id): $expanded"
+      send_to_pane "$pane_id" "$expanded"
+      ((pane_index++))
+    done <<< "$panes"
+
+    # Restore sync if it was on
+    if [[ "$sync_was_on" == "on" ]]; then
+      tmux setw -t "$session" synchronize-panes on 2>/dev/null
+    fi
+  else
+    # Standard sync broadcast
+    tmux send-keys -t "$session" "$prompt"
+    tmux send-keys -t "$session" Enter
+  fi
+
+  emit_event "broadcast.sent" "panes=$pane_count" "prompt_length=${#prompt}" "template=$template_mode"
   log_success "Prompt sent to $pane_count panes"
   echo ""
   echo -e "  ${DIM}Monitor progress:${NC} wizard status --watch"
