@@ -221,6 +221,52 @@ ensure_config_dir() {
   mkdir -p "$CONFIG_DIR" "$RECIPES_DIR"
 }
 
+# Git-aware directory detection
+# Get directories with changes relative to a base branch
+# Usage: get_changed_dirs <base_dir> <base_branch> <depth>
+get_changed_dirs_branch() {
+  local base_dir="$1"
+  local base_branch="${2:-main}"
+  local depth="${3:-1}"
+
+  local changed_files
+  changed_files=$(git -C "$base_dir" diff --name-only "${base_branch}...HEAD" 2>/dev/null) || return 1
+
+  _files_to_dirs "$base_dir" "$changed_files" "$depth"
+}
+
+# Get directories with uncommitted changes
+# Usage: get_changed_dirs_uncommitted <base_dir> <depth>
+get_changed_dirs_uncommitted() {
+  local base_dir="$1"
+  local depth="${2:-1}"
+
+  local changed_files
+  changed_files=$(git -C "$base_dir" status --porcelain 2>/dev/null | awk '{print $NF}') || return 1
+
+  _files_to_dirs "$base_dir" "$changed_files" "$depth"
+}
+
+# Map files to parent directories at given depth, dedup
+_files_to_dirs() {
+  local base_dir="$1"
+  local files="$2"
+  local depth="$3"
+
+  local dirs=()
+  while IFS= read -r file; do
+    [[ -z "$file" ]] && continue
+    # Extract directory at specified depth
+    local dir_path
+    dir_path=$(echo "$file" | cut -d'/' -f1-"$depth")
+    local full_path="$base_dir/$dir_path"
+    [[ -d "$full_path" ]] && dirs+=("$full_path")
+  done <<< "$files"
+
+  # Dedup and sort
+  printf '%s\n' "${dirs[@]}" | sort -u
+}
+
 # Filter checks for launch command
 # Returns 0 if directory has the specified file
 check_filter_has_file() {

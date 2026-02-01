@@ -24,6 +24,9 @@ ${BOLD}FLAGS${NC}
   --no-attach           Don't attach to session after creating
   --filter-has-file <f> Only include dirs with this file (repeatable, AND logic)
   --filter-branch <b>   Only include git repos on this branch (repeatable, OR logic)
+  --changed [base]      Only dirs with changes vs base branch (default: main)
+  --changed-uncommitted Only dirs with uncommitted changes
+  --depth <n>           Directory depth for --changed mapping (default: 1)
   -h, --help            Show this help
 
 ${BOLD}EXAMPLES${NC}
@@ -37,6 +40,9 @@ ${BOLD}EXAMPLES${NC}
   wizard launch --filter-has-file package.json  # Only JS/TS projects
   wizard launch --filter-branch main         # Only repos on main branch
   wizard launch --filter-has-file Cargo.toml --filter-branch dev  # Rust on dev
+  wizard launch --changed                    # Only dirs with changes vs main
+  wizard launch --changed develop            # Only dirs with changes vs develop
+  wizard launch --changed-uncommitted        # Only dirs with uncommitted changes
 
 ${BOLD}MODELS${NC}
   For provider=claude: haiku, sonnet, opus
@@ -57,6 +63,9 @@ cmd_launch() {
   local panes_only=false
   local filter_files=()
   local filter_branches=()
+  local changed_base=""
+  local changed_uncommitted=false
+  local changed_depth=1
 
   # Parse flags
   while [[ $# -gt 0 ]]; do
@@ -124,6 +133,25 @@ cmd_launch() {
         filter_branches+=("$2")
         shift 2
         ;;
+      --changed)
+        # Optional base branch argument (peek at next arg)
+        if [[ $# -ge 2 ]] && [[ "$2" != -* ]]; then
+          changed_base="$2"
+          shift 2
+        else
+          changed_base="main"
+          shift
+        fi
+        ;;
+      --changed-uncommitted)
+        changed_uncommitted=true
+        shift
+        ;;
+      --depth)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        changed_depth="$2"
+        shift 2
+        ;;
       -*)
         die 2 "Unknown flag: $1. Run 'wizard launch --help' for usage."
         ;;
@@ -170,6 +198,43 @@ cmd_launch() {
   fi
 
   local total_found=${#dirs[@]}
+
+  # Apply git-aware change filters
+  if [[ -n "$changed_base" ]] || [[ "$changed_uncommitted" == "true" ]]; then
+    local changed_dirs=()
+    if [[ "$changed_uncommitted" == "true" ]]; then
+      while IFS= read -r d; do
+        [[ -n "$d" ]] && changed_dirs+=("$d")
+      done < <(get_changed_dirs_uncommitted "$target_dir" "$changed_depth")
+    else
+      while IFS= read -r d; do
+        [[ -n "$d" ]] && changed_dirs+=("$d")
+      done < <(get_changed_dirs_branch "$target_dir" "$changed_base" "$changed_depth")
+    fi
+
+    # Intersect with expanded dirs
+    local intersected=()
+    for dir in "${dirs[@]}"; do
+      for cd in "${changed_dirs[@]}"; do
+        if [[ "$dir" == "$cd" ]]; then
+          intersected+=("$dir")
+          break
+        fi
+      done
+    done
+
+    local skipped_changed=$((total_found - ${#intersected[@]}))
+    dirs=("${intersected[@]}")
+
+    if [[ ${#dirs[@]} -eq 0 ]]; then
+      local mode="uncommitted"
+      [[ -n "$changed_base" ]] && mode="vs $changed_base"
+      die 1 "No directories have changes ($mode). All $total_found directories were unchanged."
+    fi
+
+    log_info "Found $total_found directories, ${#dirs[@]} with changes ($skipped_changed unchanged)"
+    total_found=${#dirs[@]}
+  fi
 
   # Apply filters if any specified
   if [[ ${#filter_files[@]} -gt 0 || ${#filter_branches[@]} -gt 0 ]]; then
