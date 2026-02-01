@@ -1,0 +1,109 @@
+#!/bin/bash
+# Quality gates for tmux-wizard
+# Usage: ./scripts/qa
+# Env: QA_STRICT=1 (treat warnings as errors), QA_FAIL_FAST=1 (stop on first failure)
+
+set -eo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
+FAIL_FAST="${QA_FAIL_FAST:-0}"
+STRICT="${QA_STRICT:-0}"
+FAILED=0
+PASSED=0
+
+red='\033[0;31m'
+green='\033[0;32m'
+dim='\033[2m'
+bold='\033[1m'
+nc='\033[0m'
+
+if [[ -n "${NO_COLOR:-}" ]] || [[ "${TERM:-}" == "dumb" ]]; then
+  red='' green='' dim='' bold='' nc=''
+fi
+
+gate() {
+  local name=$1
+  shift
+  echo -e "\n${bold}[$name]${nc} $*"
+}
+
+pass() {
+  PASSED=$((PASSED + 1))
+  echo -e "${green}✓${nc} $1"
+}
+
+fail() {
+  FAILED=$((FAILED + 1))
+  echo -e "${red}✗${nc} $1"
+  if [[ "$FAIL_FAST" == "1" ]]; then
+    echo -e "\n${red}Stopping (QA_FAIL_FAST=1)${nc}"
+    exit 1
+  fi
+}
+
+# --- Gate 1: Shellcheck ---
+gate "shellcheck" "Linting shell scripts"
+
+SHELLCHECK_TARGETS=(
+  "$SCRIPT_DIR/wizard"
+  "$SCRIPT_DIR/lib/common.sh"
+)
+for f in "$SCRIPT_DIR"/commands/*.sh; do
+  [[ -f "$f" ]] && SHELLCHECK_TARGETS+=("$f")
+done
+
+if command -v shellcheck &>/dev/null; then
+  shellcheck_flags=(-s bash)
+  if [[ "$STRICT" == "1" ]]; then
+    shellcheck_flags+=(-S warning)
+  fi
+
+  if shellcheck "${shellcheck_flags[@]}" "${SHELLCHECK_TARGETS[@]}"; then
+    pass "shellcheck (${#SHELLCHECK_TARGETS[@]} files)"
+  else
+    fail "shellcheck found issues"
+  fi
+else
+  echo -e "${dim}shellcheck not found, skipping (install: brew install shellcheck)${nc}"
+fi
+
+# --- Gate 2: Tests ---
+gate "tests" "Running test suite"
+
+TEST_FILES=("$SCRIPT_DIR"/tests/*.test.sh)
+if [[ ${#TEST_FILES[@]} -eq 0 ]]; then
+  echo -e "${dim}No test files found${nc}"
+else
+  test_passed=0
+  test_failed=0
+
+  for test_file in "${TEST_FILES[@]}"; do
+    [[ -f "$test_file" ]] || continue
+    test_name=$(basename "$test_file" .test.sh)
+
+    if bash "$test_file" >/dev/null 2>&1; then
+      test_passed=$((test_passed + 1))
+    else
+      test_failed=$((test_failed + 1))
+      echo -e "  ${red}✗${nc} $test_name"
+      if [[ "$FAIL_FAST" == "1" ]]; then
+        echo -e "\n${red}Stopping (QA_FAIL_FAST=1)${nc}"
+        exit 1
+      fi
+    fi
+  done
+
+  if [[ $test_failed -eq 0 ]]; then
+    pass "tests ($test_passed passed)"
+  else
+    fail "tests ($test_failed failed, $test_passed passed)"
+  fi
+fi
+
+# --- Summary ---
+echo ""
+echo -e "${bold}Results:${nc} ${green}$PASSED passed${nc}, ${red}$FAILED failed${nc}"
+
+if [[ $FAILED -gt 0 ]]; then
+  exit 1
+fi
