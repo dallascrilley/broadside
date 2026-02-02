@@ -69,6 +69,7 @@ _wizard() {
             '--only-idle[Only send to idle panes]' \
             '--only-dir[Only send to panes matching glob]:pattern:' \
             '--panes[Only send to specific pane indices]:indices:' \
+            '--retries[Retry failed sends up to n times]:count:' \
             '(-y --yes)'{-y,--yes}'[Skip confirmation]' \
             '--dry-run[Preview without executing]' \
             '(-h --help)'{-h,--help}'[Show help]' \
@@ -89,6 +90,7 @@ _wizard() {
             '--format[Output format]:format:(text json)' \
             '(-l --lines)'{-l,--lines}'[Scrollback lines]:lines:' \
             '--watch[Continuous capture]' \
+            '--retries[Retry failed captures up to n times]:count:' \
             '(-h --help)'{-h,--help}'[Show help]'
           ;;
         status)
@@ -140,6 +142,7 @@ _wizard() {
             '--timeout[Max seconds to wait]:seconds:' \
             '--output[Capture output directory]:dir:_directories' \
             '--on-error[Error handling mode]:mode:(abort continue)' \
+            '--retries[Retry failed pane operations up to n times]:count:' \
             '--keep-session[Keep session after pipeline]' \
             '(-p --pattern)'{-p,--pattern}'[Directory pattern]:pattern:' \
             '(-m --model)'{-m,--model}'[Model name]:model:(haiku sonnet opus)' \
@@ -183,7 +186,7 @@ _wizard() {
         events)
           _arguments \
             '--tail[Show last N events]:count:' \
-            '--type[Filter by event type]:type:(session.created session.killed broadcast.sent capture.completed aggregate.completed pane.all_idle dispatch.sent pipeline.started pipeline.completed)' \
+            '--type[Filter by event type]:type:(session.created session.killed broadcast.sent capture.completed aggregate.completed pane.all_idle dispatch.sent pipeline.started pipeline.completed pane.operation.retry pane.operation.failed)' \
             '--since[Show events after timestamp]:timestamp:' \
             '--json[Raw JSONL output]' \
             '--clear[Clear the event log]' \

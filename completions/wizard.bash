@@ -24,7 +24,7 @@ _wizard() {
       return
       ;;
     broadcast)
-      COMPREPLY=($(compgen -W "--file --template --only-idle --only-dir --panes --yes --dry-run --help" -- "$cur"))
+      COMPREPLY=($(compgen -W "--file --template --only-idle --only-dir --panes --retries --yes --dry-run --help" -- "$cur"))
       return
       ;;
     dispatch)
@@ -32,7 +32,7 @@ _wizard() {
       return
       ;;
     capture)
-      COMPREPLY=($(compgen -W "--output --format --lines --watch --help" -- "$cur"))
+      COMPREPLY=($(compgen -W "--output --format --lines --watch --retries --help" -- "$cur"))
       return
       ;;
     status)
@@ -79,7 +79,7 @@ _wizard() {
       return
       ;;
     pipeline)
-      COMPREPLY=($(compgen -W "--prompt --prompt-file --template --aggregate --timeout --output --on-error --keep-session --pattern --model --codex --gemini --opencode --no-attach --yes --help" -- "$cur"))
+      COMPREPLY=($(compgen -W "--prompt --prompt-file --template --aggregate --timeout --output --on-error --retries --keep-session --pattern --model --codex --gemini --opencode --no-attach --yes --help" -- "$cur"))
       return
       ;;
     aggregate)

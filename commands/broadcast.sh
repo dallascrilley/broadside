@@ -19,6 +19,7 @@ ${BOLD}FLAGS${NC}
   --only-idle          Only send to idle panes (skip busy/exited)
   --only-dir <pattern> Only send to panes whose directory matches glob
   --panes <1,3,5>      Only send to specific pane indices (1-based)
+  --retries <n>        Retry failed sends up to n times (backoff: 1s, 2s, 4s)
   -y, --yes            Skip confirmation
   -h, --help           Show this help
 
@@ -64,6 +65,7 @@ cmd_broadcast() {
   local only_idle=false
   local only_dir=""
   local pane_filter=""
+  local retries=0
 
   # Parse flags
   while [[ $# -gt 0 ]]; do
@@ -95,6 +97,11 @@ cmd_broadcast() {
         pane_filter="$2"
         shift 2
         ;;
+      --retries)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        retries="$2"
+        shift 2
+        ;;
       -y|--yes)
         skip_confirm=true
         shift
@@ -112,7 +119,7 @@ cmd_broadcast() {
   # Determine if we need per-pane mode
   local per_pane_mode=false
   if [[ "$template_mode" == "true" ]] || [[ "$only_idle" == "true" ]] || \
-     [[ -n "$only_dir" ]] || [[ -n "$pane_filter" ]]; then
+     [[ -n "$only_dir" ]] || [[ -n "$pane_filter" ]] || [[ "$retries" -gt 0 ]]; then
     per_pane_mode=true
   fi
 
@@ -226,8 +233,16 @@ cmd_broadcast() {
         to_send=$(expand_template "$prompt" "$pane_id" "$((pane_index - 1))")
       fi
       log_verbose "Pane $pane_index ($pane_id): sending"
-      send_to_pane "$pane_id" "$to_send"
-      sent_count=$((sent_count + 1))
+      if [[ "$retries" -gt 0 ]]; then
+        if retry_with_backoff "$retries" 1 2 send_to_pane "$pane_id" "$to_send"; then
+          sent_count=$((sent_count + 1))
+        else
+          log_error "Failed to send to pane $pane_index after $retries retries"
+        fi
+      else
+        send_to_pane "$pane_id" "$to_send"
+        sent_count=$((sent_count + 1))
+      fi
     done <<< "$panes"
 
     # Restore sync if it was on
@@ -236,7 +251,7 @@ cmd_broadcast() {
     fi
 
     log_info "Broadcasting to $sent_count of $pane_count panes..."
-    emit_event_kv "broadcast.sent" "panes" "$sent_count" "total" "$pane_count" "prompt_length" "${#prompt}" "template" "$template_mode" "filtered" "true"
+    emit_event_kv "broadcast.sent" "panes" "$sent_count" "total" "$pane_count" "prompt_length" "${#prompt}" "template" "$template_mode" "filtered" "true" "retries" "$retries"
     log_success "Prompt sent to $sent_count panes"
   else
     # Standard sync broadcast
