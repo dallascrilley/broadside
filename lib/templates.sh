@@ -59,6 +59,19 @@ expand_recipe_template() {
   printf '%s' "$result"
 }
 
+# Template expansion for pipeline stages
+# Usage: expand_pipeline_template "template string" prev_output
+# Replaces: {{PREV_OUTPUT}}
+expand_pipeline_template() {
+  local template="$1"
+  local prev_output="$2"
+
+  local result="$template"
+  result="${result//\{\{PREV_OUTPUT\}\}/${prev_output}}"
+
+  printf '%s' "$result"
+}
+
 # Send prompt to a single pane (used by template/filter/dispatch modes)
 send_to_pane() {
   local pane_id="$1"

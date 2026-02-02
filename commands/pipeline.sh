@@ -7,6 +7,7 @@ ${BOLD}wizard pipeline${NC} - Run a complete workflow in one command
 
 ${BOLD}USAGE${NC}
   wizard pipeline [flags] <dirs...>
+  wizard pipeline status
 
 ${BOLD}FLAGS${NC}
   --prompt <text>        Prompt to broadcast (required unless --prompt-file)
@@ -46,7 +47,56 @@ ${BOLD}PIPELINE STEPS${NC}
 EOF
 }
 
+cmd_pipeline_status() {
+  local json=false
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      --json)
+        json=true
+        shift
+        ;;
+      -h|--help)
+        echo "Usage: wizard pipeline status [--json]"
+        exit 0
+        ;;
+      *)
+        die 2 "Unknown flag: $1. Run 'wizard pipeline status --help' for usage."
+        ;;
+    esac
+  done
+
+  local status
+  status=$(pipeline_status_read)
+  if [[ "$json" == "true" ]]; then
+    echo "$status"
+    return 0
+  fi
+
+  local session
+  session=$(echo "$status" | jq -r '.session // empty')
+  if [[ -z "$session" ]]; then
+    echo "No pipeline status found."
+    return 0
+  fi
+
+  echo -e "${BOLD}Pipeline Status${NC}"
+  echo -e "  ${DIM}Session:${NC} $session"
+  local current
+  current=$(echo "$status" | jq -r '.current | select(.!=null) | "\(.index)/\(.name) started \(.started_at)"' || true)
+  if [[ -n "$current" ]]; then
+    echo -e "  ${DIM}Current:${NC} $current"
+  fi
+  echo -e "  ${DIM}Stages:${NC}"
+  echo "$status" | jq -r '.stages[]? | "    \(.index) - \(.name): \(.status) at \(.ended_at)"'
+  echo ""
+}
+
 cmd_pipeline() {
+  if [[ "${1:-}" == "status" ]]; then
+    shift
+    cmd_pipeline_status "$@"
+    return 0
+  fi
   local prompt=""
   local prompt_file=""
   local template_mode=false

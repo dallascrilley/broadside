@@ -361,7 +361,9 @@ recipe_run() {
   recipe_error_patterns=$(recipe_get_list "error_patterns" "$recipe_file")
 
   # Extract multiline prompt (everything after "prompt: |" until next key or EOF)
-  prompt=$(sed -n '/^prompt:/,/^[a-z]/p' "$recipe_file" | tail -n +2 | grep -v '^[a-z]' | sed 's/^  //')
+  prompt=$(sed -n '/^prompt:/,/^[a-z]/p' "$recipe_file" | tail -n +2 | grep -v '^[a-z]' | sed 's/^  //' || true)
+  local stages_raw
+  stages_raw=$(recipe_get_stages "$recipe_file")
 
   # Default directory to current if empty
   directory="${directory:-.}"
@@ -372,6 +374,11 @@ recipe_run() {
   fi
 
   # Expand recipe-level template variables
+  if [[ -n "$stages_raw" ]]; then
+    recipe_run_stages "$recipe_file" "$directory" "$pattern" "$model" "$metrics" "$attach" "$error_patterns_raw"
+    return
+  fi
+
   if [[ -n "$prompt" ]]; then
     prompt=$(expand_recipe_template "$prompt" "$directory")
   fi
@@ -534,6 +541,211 @@ recipe_get_list() {
   local lines
   lines=$(sed -n "/^${key}:/,/^[a-z]/p" "$file" | tail -n +2 | grep -v '^[a-z]' | sed 's/^  - //')
   echo "$lines"
+}
+
+recipe_get_stages() {
+  local file=$1
+  awk '
+    BEGIN { in_stages=0; name=""; filter="all"; prompt=""; in_prompt=0; }
+    /^[[:space:]]*stages:/ { in_stages=1; next }
+    in_stages && /^[^[:space:]]/ {
+      if (name != "") {
+        gsub(/\n$/, "", prompt)
+        gsub(/\\/,"\\\\", prompt)
+        gsub(/\t/,"  ", prompt)
+        gsub(/\n/,"\\n", prompt)
+        print name "\t" filter "\t" prompt
+      }
+      exit
+    }
+    in_stages {
+      if ($0 ~ /^[[:space:]]*-[[:space:]]+name:[[:space:]]*/) {
+        if (name != "") {
+          gsub(/\n$/, "", prompt)
+          gsub(/\\/,"\\\\", prompt)
+          gsub(/\t/,"  ", prompt)
+          gsub(/\n/,"\\n", prompt)
+          print name "\t" filter "\t" prompt
+        }
+        name=$0
+        sub(/^[[:space:]]*-[[:space:]]+name:[[:space:]]*/, "", name)
+        filter="all"
+        prompt=""
+        in_prompt=0
+        next
+      }
+      if ($0 ~ /^[[:space:]]*filter:[[:space:]]*/) {
+        filter=$0
+        sub(/^[[:space:]]*filter:[[:space:]]*/, "", filter)
+        next
+      }
+      if (index($0, "prompt: |") > 0) {
+        in_prompt=1
+        next
+      }
+      if (in_prompt) {
+        if ($0 ~ /^[[:space:]]{6}/) {
+          line=$0
+          sub(/^[[:space:]]{6}/, "", line)
+          prompt=prompt line "\n"
+          next
+        }
+        if ($0 ~ /^[[:space:]]{4}[a-zA-Z]/) {
+          in_prompt=0
+        }
+      }
+    }
+    END {
+      if (name != "") {
+        gsub(/\n$/, "", prompt)
+        gsub(/\\/,"\\\\", prompt)
+        gsub(/\t/,"  ", prompt)
+        gsub(/\n/,"\\n", prompt)
+        print name "\t" filter "\t" prompt
+      }
+    }
+  ' "$file"
+}
+
+recipe_run_stages() {
+  local recipe_file=$1
+  local base_dir=$2
+  local base_pattern=$3
+  local base_model=$4
+  local metrics=$5
+  local attach=$6
+  local error_patterns_raw=$7
+
+  local stages_raw
+  stages_raw=$(recipe_get_stages "$recipe_file")
+  [[ -n "$stages_raw" ]] || die 2 "No stages found in recipe."
+
+  local stage_names=()
+  local stage_filters=()
+  local stage_prompts=()
+
+  while IFS=$'\t' read -r name filter prompt_escaped; do
+    local prompt
+    prompt=$(printf '%b' "${prompt_escaped//\\n/\\n}")
+    stage_names+=("$name")
+    stage_filters+=("${filter:-all}")
+    stage_prompts+=("$prompt")
+  done <<< "$stages_raw"
+
+  local stage_count=${#stage_names[@]}
+  [[ $stage_count -gt 0 ]] || die 2 "No stages parsed."
+
+  local launch_args=()
+  launch_args+=("${base_dir:-.}")
+  [[ -n "$base_model" ]] && launch_args+=("--model" "$base_model")
+  [[ -n "$base_pattern" ]] && launch_args+=("--pattern" "$base_pattern")
+  launch_args+=("--no-attach")
+
+  local script_dir
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
+  source "$script_dir/commands/launch.sh"
+  cmd_launch "${launch_args[@]}"
+
+  local session
+  session=$(get_wizard_session)
+  pipeline_status_init "$session" "$stage_count"
+
+  local prev_output=""
+  local prev_results=""
+
+  local idx
+  for ((idx = 0; idx < stage_count; idx++)); do
+    local stage_name="${stage_names[$idx]}"
+    local stage_filter="${stage_filters[$idx]}"
+    local stage_prompt="${stage_prompts[$idx]}"
+
+    pipeline_status_stage_start "$session" "$((idx + 1))" "$stage_name" "$stage_count"
+
+    if [[ -n "$stage_prompt" ]]; then
+      stage_prompt=$(expand_recipe_template "$stage_prompt" "${base_dir:-.}")
+      stage_prompt=$(expand_pipeline_template "$stage_prompt" "$prev_output")
+    fi
+
+    local panes_arg=""
+    if [[ -n "$prev_results" && "$stage_filter" != "all" ]]; then
+      local selected
+      if [[ "$stage_filter" == "failures" ]]; then
+        selected=$(echo "$prev_results" | awk '$2=="failure"{print $1}' | paste -sd, -)
+      elif [[ "$stage_filter" == "success" ]]; then
+        selected=$(echo "$prev_results" | awk '$2=="success"{print $1}' | paste -sd, -)
+      else
+        selected=""
+      fi
+      if [[ -z "$selected" ]]; then
+        pipeline_status_stage_end "$session" "$((idx + 1))" "$stage_name" "skipped"
+        die 1 "No panes matched filter '$stage_filter' for stage '$stage_name'."
+      fi
+      panes_arg="$selected"
+    fi
+
+    if [[ -n "$stage_prompt" ]]; then
+      if ! declare -f cmd_broadcast >/dev/null 2>&1; then
+        source "$script_dir/commands/broadcast.sh"
+      fi
+      if [[ -n "$panes_arg" ]]; then
+        echo "$stage_prompt" | cmd_broadcast --yes --template --panes "$panes_arg"
+      else
+        echo "$stage_prompt" | cmd_broadcast --yes --template
+      fi
+    fi
+
+    if ! declare -f cmd_wait >/dev/null 2>&1; then
+      source "$script_dir/commands/wait.sh"
+    fi
+    if [[ -n "$error_patterns_raw" ]]; then
+      WIZARD_ERROR_PATTERNS="$error_patterns_raw" cmd_wait
+    else
+      cmd_wait
+    fi
+
+    if ! declare -f cmd_capture >/dev/null 2>&1; then
+      source "$script_dir/commands/capture.sh"
+    fi
+    local capture_json
+    capture_json=$(cmd_capture --json 2>/dev/null || echo "[]")
+
+    prev_output=$(echo "$capture_json" | jq -r '.[] | "## " + .dir + "\n" + .output + "\n"' 2>/dev/null || echo "")
+
+    local pane_map=()
+    while IFS= read -r pane_line; do
+      [[ -n "$pane_line" ]] && pane_map+=("$pane_line")
+    done < <(tmux list-panes -t "$session" -F '#{pane_id}|#{pane_current_path}')
+
+    prev_results=""
+    while IFS=$'\t' read -r dir output; do
+      local status
+      status=$(metrics_classify_output "$output")
+      local index=1
+      local line
+      for line in "${pane_map[@]}"; do
+        local pane_dir="${line#*|}"
+        if [[ "$pane_dir" == "$dir" ]]; then
+          prev_results="${prev_results}${index} ${status}\n"
+          break
+        fi
+        index=$((index + 1))
+      done
+    done < <(echo "$capture_json" | jq -r '.[] | "\(.dir)\t\(.output)"')
+
+    pipeline_status_stage_end "$session" "$((idx + 1))" "$stage_name" "completed"
+  done
+
+  if [[ "$metrics" == "true" ]]; then
+    if ! declare -f cmd_capture >/dev/null 2>&1; then
+      source "$script_dir/commands/capture.sh"
+    fi
+    cmd_capture --json >/dev/null 2>&1 || true
+  fi
+
+  if [[ "$attach" == "true" ]]; then
+    log_info "Attaching to session..."
+    tmux_attach_or_switch "$session"
+  fi
 }
 
 recipe_compose() {
