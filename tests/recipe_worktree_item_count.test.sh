@@ -43,7 +43,7 @@ case "$1" in
   worktree)
     # Simulate worktree add by creating the directory
     if [[ "${2:-}" == "add" ]]; then
-      local wt_path=""
+      wt_path=""
       shift 2  # skip "worktree" "add"
       while [[ $# -gt 0 ]]; do
         case "$1" in
