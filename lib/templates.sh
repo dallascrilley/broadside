@@ -3,7 +3,7 @@
 
 # Template expansion for per-pane variable interpolation
 # Usage: expand_template "template string" pane_id pane_index
-# Replaces: {{dir}}, {{basename}}, {{branch}}, {{index}}
+# Replaces: {{dir}}, {{basename}}, {{branch}}, {{index}}, {{PANE_INDEX}}
 expand_template() {
   local template="$1"
   local pane_id="$2"
@@ -26,6 +26,35 @@ expand_template() {
   result="${result//\{\{basename\}\}/${pane_basename}}"
   result="${result//\{\{branch\}\}/${pane_branch}}"
   result="${result//\{\{index\}\}/${pane_index}}"
+  result="${result//\{\{PANE_INDEX\}\}/${pane_index}}"
+
+  printf '%s' "$result"
+}
+
+# Template expansion for recipe prompts
+# Usage: expand_recipe_template "template string" base_dir
+# Replaces: {{GIT_BRANCH}}, {{DATE}}, {{REPO_NAME}}
+expand_recipe_template() {
+  local template="$1"
+  local base_dir="$2"
+
+  local branch=""
+  local repo_root=""
+  local repo_name=""
+  if [[ -n "$base_dir" ]]; then
+    branch=$(git -C "$base_dir" branch --show-current 2>/dev/null || echo "")
+    repo_root=$(git -C "$base_dir" rev-parse --show-toplevel 2>/dev/null || echo "")
+    if [[ -n "$repo_root" ]]; then
+      repo_name=$(basename "$repo_root" 2>/dev/null || echo "")
+    fi
+  fi
+  local date_str
+  date_str=$(date +%Y-%m-%d)
+
+  local result="$template"
+  result="${result//\{\{GIT_BRANCH\}\}/${branch}}"
+  result="${result//\{\{DATE\}\}/${date_str}}"
+  result="${result//\{\{REPO_NAME\}\}/${repo_name}}"
 
   printf '%s' "$result"
 }
