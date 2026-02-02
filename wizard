@@ -35,6 +35,7 @@ ${BOLD}COMMANDS${NC}
   report               Generate HTML diff report
   test                 Run test suites in parallel
   metrics              Show metrics and history
+  inject               Send context to panes
   msg                  Publish/subscribe messages
   kill                 Kill the wizard session
   cleanup              Remove merged worktrees and branches
@@ -63,6 +64,7 @@ ${BOLD}EXAMPLES${NC}
   wizard wait && wizard capture              # Wait then capture output
   wizard test --runner jest --max 4          # Parallel test runner
   wizard metrics                            # Show metrics
+  wizard inject --pane 2 --text "Use X"      # Inject context
   wizard msg publish --topic discoveries --text "Found auth pattern"
 
 ${BOLD}QUICK START${NC}
@@ -264,6 +266,10 @@ main() {
     metrics)
       source "$SCRIPT_DIR/commands/metrics.sh"
       cmd_metrics "$@"
+      ;;
+    inject)
+      source "$SCRIPT_DIR/commands/inject.sh"
+      cmd_inject "$@"
       ;;
     kill)
       source "$SCRIPT_DIR/commands/kill.sh"

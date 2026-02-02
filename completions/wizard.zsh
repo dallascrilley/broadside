@@ -19,6 +19,7 @@ _wizard() {
     'report:Generate HTML diff report'
     'test:Run test suites in parallel'
     'metrics:Show metrics and history'
+    'inject:Send context to panes'
     'msg:Publish/subscribe messages'
     'kill:Kill the wizard session'
     'cleanup:Remove merged worktrees and branches'
@@ -190,6 +191,14 @@ _wizard() {
             '(-h --help)'{-h,--help}'[Show help]' \
             '--json[Output raw metrics JSON]' \
             '--last[Show last N recipe runs]:count:'
+          ;;
+        inject)
+          _arguments \
+            '(-h --help)'{-h,--help}'[Show help]' \
+            '--pane[Target pane index]:index:' \
+            '--all[Send to all panes]' \
+            '--file[Read context from file]:file:_files' \
+            '--text[Context text]:text:'
           ;;
         msg)
           _arguments \
