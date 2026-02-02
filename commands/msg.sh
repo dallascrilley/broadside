@@ -191,9 +191,12 @@ cmd_msg_subscribe() {
     return 0
   fi
 
-  mapfile -t files < <(printf '%s\n' "${files[@]}" | sort)
+  local sorted=()
+  while IFS= read -r file; do
+    [[ -n "$file" ]] && sorted+=("$file")
+  done < <(printf '%s\n' "${files[@]}" | sort)
 
-  for file in "${files[@]}"; do
+  for file in "${sorted[@]}"; do
     local name
     name=$(basename "$file")
     local timestamp="${name%%-*}"

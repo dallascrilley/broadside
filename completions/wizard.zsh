@@ -17,6 +17,7 @@ _wizard() {
     'pipeline:Run launch->broadcast->wait->capture->aggregate'
     'aggregate:Combine outputs into summary'
     'report:Generate HTML diff report'
+    'test:Run test suites in parallel'
     'msg:Publish/subscribe messages'
     'kill:Kill the wizard session'
     'cleanup:Remove merged worktrees and branches'
@@ -170,6 +171,18 @@ _wizard() {
             '(-o --output)'{-o,--output}'[Output file]:file:_files' \
             '--no-open[Do not open in browser]' \
             '(-h --help)'{-h,--help}'[Show help]'
+          ;;
+        test)
+          _arguments \
+            '(-h --help)'{-h,--help}'[Show help]' \
+            '1:subcommand:(aggregate)' \
+            '--runner[Runner name]:runner:(jest pytest go)' \
+            '--dir[Project directory]:dir:_directories' \
+            '--max[Max panes]:count:' \
+            '--timeout[Timeout seconds]:seconds:' \
+            '--session[Session name]:session:' \
+            '--no-attach[Do not attach]' \
+            '--run-dir[Run directory]:dir:_directories'
           ;;
         msg)
           _arguments \
