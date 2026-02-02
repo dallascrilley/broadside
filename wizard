@@ -36,6 +36,7 @@ ${BOLD}COMMANDS${NC}
   test                 Run test suites in parallel
   metrics              Show metrics and history
   inject               Send context to panes
+  escalations          List/view escalated errors
   msg                  Publish/subscribe messages
   kill                 Kill the wizard session
   cleanup              Remove merged worktrees and branches
@@ -65,6 +66,7 @@ ${BOLD}EXAMPLES${NC}
   wizard test --runner jest --max 4          # Parallel test runner
   wizard metrics                            # Show metrics
   wizard inject --pane 2 --text "Use X"      # Inject context
+  wizard escalations                        # List escalations
   wizard msg publish --topic discoveries --text "Found auth pattern"
 
 ${BOLD}QUICK START${NC}
@@ -270,6 +272,10 @@ main() {
     inject)
       source "$SCRIPT_DIR/commands/inject.sh"
       cmd_inject "$@"
+      ;;
+    escalations)
+      source "$SCRIPT_DIR/commands/escalations.sh"
+      cmd_escalations "$@"
       ;;
     kill)
       source "$SCRIPT_DIR/commands/kill.sh"

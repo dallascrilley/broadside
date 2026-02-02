@@ -12,6 +12,7 @@ ${BOLD}FLAGS${NC}
   -t, --timeout <sec>  Timeout in seconds (default: 0 = no timeout)
   --poll <sec>         Poll interval in seconds (default: 3)
   --on-complete <cmd>  Run shell command after all panes go idle
+  --error-pattern <p>  Regex pattern to escalate on (repeatable)
   -h, --help           Show this help
 
 ${BOLD}EXIT CODES${NC}
@@ -41,6 +42,7 @@ cmd_wait() {
   local timeout=0
   local poll_interval=3
   local on_complete="${WIZARD_ON_COMPLETE:-}"
+  local error_patterns=()
 
   # Parse flags
   while [[ $# -gt 0 ]]; do
@@ -60,6 +62,11 @@ cmd_wait() {
       --on-complete)
         [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         on_complete="$2"
+        shift 2
+        ;;
+      --error-pattern)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        error_patterns+=("$2")
         shift 2
         ;;
       -*)
@@ -85,6 +92,25 @@ cmd_wait() {
   fi
   local session_start_epoch
   session_start_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%SZ" "$session_start" +%s 2>/dev/null || date -d "$session_start" +%s 2>/dev/null || echo "$start_time")
+
+  if [[ ${#error_patterns[@]} -eq 0 && -n "${WIZARD_ERROR_PATTERNS:-}" ]]; then
+    error_patterns+=("${WIZARD_ERROR_PATTERNS}")
+  fi
+  local error_regex=""
+  if [[ ${#error_patterns[@]} -gt 0 ]]; then
+    local joined=""
+    local pattern
+    for pattern in "${error_patterns[@]}"; do
+      if [[ -z "$joined" ]]; then
+        joined="$pattern"
+      else
+        joined="$joined|$pattern"
+      fi
+    done
+    error_regex="$joined"
+  fi
+
+  local escalated_panes="|"
 
   log_info "Waiting for panes to become idle..."
 
@@ -121,6 +147,23 @@ cmd_wait() {
           local elapsed
           elapsed=$((now - session_start_epoch))
           metrics_record_pane_idle "$session" "$pane_id" "$elapsed"
+        fi
+      fi
+
+      if [[ -n "$error_regex" && "$escalated_panes" != *"|$pane_id|"* ]]; then
+        local pane_output
+        pane_output=$(tmux capture-pane -t "$pane_id" -p -S -50 2>/dev/null || true)
+        if echo "$pane_output" | grep -Eiq "$error_regex"; then
+          local pane_path
+          pane_path=$(tmux display-message -t "$pane_id" -p '#{pane_current_path}' 2>/dev/null || echo "")
+          local match_line
+          match_line=$(echo "$pane_output" | grep -Eim 1 "$error_regex" || true)
+          local file
+          file=$(escalations_write "$session" "$pane_id" "$pane_path" "$match_line" "$pane_output")
+          escalated_panes="${escalated_panes}${pane_id}|"
+          echo ""
+          log_error "Escalation detected in pane $pane_id. Saved: $file"
+          escalations_notify "tmux-wizard escalation" "Pane $pane_id in $pane_path"
         fi
       fi
     done <<< "$pane_ids"
