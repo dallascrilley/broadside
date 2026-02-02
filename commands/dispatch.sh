@@ -106,7 +106,7 @@ cmd_dispatch() {
   fi
   if [[ -n "$json_file" ]]; then
     [[ -f "$json_file" ]] || die 1 "File not found: $json_file"
-    command -v jq &>/dev/null || die 1 "jq required for --json mode"
+
   fi
 
   # Require session

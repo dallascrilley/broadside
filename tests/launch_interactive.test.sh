@@ -99,4 +99,28 @@ fi
 
 echo "PASS: missing TUI tool gives helpful error"
 
+# --- Test 4: Duplicate basenames are disambiguated in tui_select_dirs ---
+
+# Create dirs with same basename under different parents
+DUP_DIR="$TMP_DIR/dup-project"
+mkdir -p "$DUP_DIR/apps/api" "$DUP_DIR/services/api" "$DUP_DIR/unique-web"
+
+# Stub gum: select the label containing "services/api"
+cat > "$BIN_DIR/gum" <<'GUM_DUP'
+#!/bin/bash
+# With duplicates, labels become parent/basename — select services/api
+grep -m1 'services/api'
+GUM_DUP
+chmod +x "$BIN_DIR/gum"
+
+# Call tui_select_dirs directly with paths that have duplicate basenames
+result=$(tui_select_dirs "$DUP_DIR/apps/api" "$DUP_DIR/services/api" "$DUP_DIR/unique-web")
+
+if [[ "$result" != "$DUP_DIR/services/api" ]]; then
+  echo "FAIL: expected $DUP_DIR/services/api, got: $result"
+  exit 1
+fi
+
+echo "PASS: duplicate basenames disambiguated in interactive picker"
+
 rm -rf "$TMP_DIR"

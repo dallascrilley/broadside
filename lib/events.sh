@@ -30,50 +30,27 @@ emit_event() {
   local session
   session=$(get_wizard_session 2>/dev/null || echo "")
 
-  if command -v jq &>/dev/null; then
-    local jq_args=()
-    jq_args+=(--arg ts "$timestamp")
-    jq_args+=(--arg type "$event_type")
-    jq_args+=(--arg session "${session:-none}")
-    local data_expr="{"
-    local first=true
-    for kv in "$@"; do
-      local key="${kv%%=*}"
-      local val="${kv#*=}"
-      jq_args+=(--arg "d_${key}" "$val")
-      if [[ "$first" == "true" ]]; then
-        first=false
-      else
-        data_expr+=","
-      fi
-      data_expr+="\"${key}\":\$d_${key}"
-    done
-    data_expr+="}"
-    jq -n -c "${jq_args[@]}" \
-      "{timestamp:\$ts,type:\$type,session:\$session,data:${data_expr}}" \
-      >> "$WIZARD_EVENTS_FILE" 2>/dev/null
-  else
-    local data="{"
-    local first=true
-    for kv in "$@"; do
-      local key="${kv%%=*}"
-      local val="${kv#*=}"
-      local escaped_val
-      escaped_val=$(json_escape_string "$val")
-      if [[ "$first" == "true" ]]; then
-        first=false
-      else
-        data+=","
-      fi
-      data+="\"${key}\":\"${escaped_val}\""
-    done
-    data+="}"
-    local escaped_session
-    escaped_session=$(json_escape_string "${session:-none}")
-    printf '{"timestamp":"%s","type":"%s","session":"%s","data":%s}\n' \
-      "$timestamp" "$event_type" "$escaped_session" "$data" \
-      >> "$WIZARD_EVENTS_FILE" 2>/dev/null
-  fi
+  local jq_args=()
+  jq_args+=(--arg ts "$timestamp")
+  jq_args+=(--arg type "$event_type")
+  jq_args+=(--arg session "${session:-none}")
+  local data_expr="{"
+  local first=true
+  for kv in "$@"; do
+    local key="${kv%%=*}"
+    local val="${kv#*=}"
+    jq_args+=(--arg "d_${key}" "$val")
+    if [[ "$first" == "true" ]]; then
+      first=false
+    else
+      data_expr+=","
+    fi
+    data_expr+="\"${key}\":\$d_${key}"
+  done
+  data_expr+="}"
+  jq -n -c "${jq_args[@]}" \
+    "{timestamp:\$ts,type:\$type,session:\$session,data:${data_expr}}" \
+    >> "$WIZARD_EVENTS_FILE" 2>/dev/null
 }
 
 # Emit event using key/value pairs instead of key=value strings

@@ -203,7 +203,6 @@ cmd_plan() {
       ;;
   esac
 
-  command -v jq &>/dev/null || die 1 "jq not found. Install jq to use wizard plan."
   command -v git &>/dev/null || die 1 "git not found. Install git to use wizard plan."
 
   local plan_file=""

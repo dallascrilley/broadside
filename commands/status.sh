@@ -68,8 +68,7 @@ cmd_status() {
     local busy=0
     local exited=0
 
-    local json_panes="["
-    local first=true
+    local json_pane_items=()
     local buffer=""
 
     if [[ "$json_output" != "true" ]]; then
@@ -96,20 +95,30 @@ cmd_status() {
       esac
 
       if [[ "$json_output" == "true" ]]; then
-        [[ "$first" != "true" ]] && json_panes+=","
-        first=false
-        local escaped_output
-        escaped_output=$(json_escape_string "$last_output")
-        json_panes+="{\"pane_id\":\"$pane_id\",\"directory\":\"$dir_name\",\"path\":\"$pane_path\",\"status\":\"$status\",\"pid\":$pane_pid,\"last_output\":\"$escaped_output\"}"
+        json_pane_items+=("$(jq -n -c \
+          --arg pane_id "$pane_id" \
+          --arg directory "$dir_name" \
+          --arg path "$pane_path" \
+          --arg status "$status" \
+          --argjson pid "$pane_pid" \
+          --arg last_output "$last_output" \
+          '{pane_id:$pane_id,directory:$directory,path:$path,status:$status,pid:$pid,last_output:$last_output}')")
       else
         buffer+="  $(printf '%-20s' "$dir_name") $status_icon    $last_output\n"
       fi
     done <<< "$panes"
 
-    json_panes+="]"
-
     if [[ "$json_output" == "true" ]]; then
-      echo "{\"session\":\"$session\",\"total\":$total,\"idle\":$idle,\"busy\":$busy,\"exited\":$exited,\"panes\":$json_panes}"
+      local panes_json
+      panes_json=$(printf '%s\n' "${json_pane_items[@]}" | jq -s '.')
+      jq -n -c \
+        --arg session "$session" \
+        --argjson total "$total" \
+        --argjson idle "$idle" \
+        --argjson busy "$busy" \
+        --argjson exited "$exited" \
+        --argjson panes "$panes_json" \
+        '{session:$session,total:$total,idle:$idle,busy:$busy,exited:$exited,panes:$panes}'
     else
       buffer+="\n  ${DIM}Total:${NC} $total  ${GREEN}Idle:${NC} $idle  ${YELLOW}Busy:${NC} $busy  ${RED}Exited:${NC} $exited"
 

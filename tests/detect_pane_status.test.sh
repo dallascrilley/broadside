@@ -45,6 +45,18 @@ if [[ "$RESULT" != "busy" ]]; then
   ERRORS=$((ERRORS + 1))
 fi
 
+RESULT=$(analyze_pane_content $'line one\nline two\n> ')
+if [[ "$RESULT" != "idle" ]]; then
+  echo "FAIL: expected analyze_pane_content idle, got '$RESULT'"
+  ERRORS=$((ERRORS + 1))
+fi
+
+RESULT=$(analyze_pane_content $'thinking...\nprocessing...\n')
+if [[ "$RESULT" != "busy" ]]; then
+  echo "FAIL: expected analyze_pane_content busy, got '$RESULT'"
+  ERRORS=$((ERRORS + 1))
+fi
+
 rm -rf "$TMP_DIR"
 
 if [[ $ERRORS -eq 0 ]]; then

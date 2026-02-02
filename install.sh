@@ -18,15 +18,23 @@ if ! command -v tmux &>/dev/null; then
 fi
 echo "  ✓ tmux"
 
-if ! command -v claude &>/dev/null; then
-  echo "❌ Claude CLI not found. Install from: https://claude.ai/download"
+has_provider=false
+for cli in claude codex gemini opencode; do
+  if command -v "$cli" &>/dev/null; then
+    echo "  ✓ $cli"
+    has_provider=true
+  fi
+done
+if [[ "$has_provider" == "false" ]]; then
+  echo "❌ No AI CLI found. Install at least one: claude, codex, gemini, or opencode"
   exit 1
 fi
-echo "  ✓ claude"
 
 if ! command -v jq &>/dev/null; then
-  echo "⚠️  jq not found (optional, for JSON output). Install with: brew install jq"
+  echo "❌ jq not found. Install with: brew install jq"
+  exit 1
 fi
+echo "  ✓ jq"
 
 # Create install directory
 mkdir -p "$INSTALL_DIR"

@@ -181,6 +181,7 @@ main() {
   fi
 
   if [[ "$cmd" == "events" ]]; then
+    check_jq
     source "$SCRIPT_DIR/commands/events.sh"
     cmd_events "$@"
     exit 0
@@ -188,6 +189,7 @@ main() {
 
   # Check dependencies
   check_tmux
+  check_jq
 
   # Dispatch to command
   case $cmd in

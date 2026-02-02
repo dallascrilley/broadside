@@ -24,22 +24,20 @@ else
     ERRORS=$((ERRORS + 1))
   fi
 
-  # Validate JSON structure (if jq available)
-  if command -v jq &>/dev/null; then
-    if ! jq -e '.timestamp and .type and .session and .data' "$WIZARD_EVENTS_FILE" >/dev/null 2>&1; then
-      echo "FAIL: invalid JSON structure"
-      ERRORS=$((ERRORS + 1))
-    fi
-    TYPE=$(jq -r '.type' "$WIZARD_EVENTS_FILE")
-    if [[ "$TYPE" != "test.event" ]]; then
-      echo "FAIL: expected type 'test.event', got '$TYPE'"
-      ERRORS=$((ERRORS + 1))
-    fi
-    K1=$(jq -r '.data.key1' "$WIZARD_EVENTS_FILE")
-    if [[ "$K1" != "value1" ]]; then
-      echo "FAIL: expected data.key1='value1', got '$K1'"
-      ERRORS=$((ERRORS + 1))
-    fi
+  # Validate JSON structure
+  if ! jq -e '.timestamp and .type and .session and .data' "$WIZARD_EVENTS_FILE" >/dev/null 2>&1; then
+    echo "FAIL: invalid JSON structure"
+    ERRORS=$((ERRORS + 1))
+  fi
+  TYPE=$(jq -r '.type' "$WIZARD_EVENTS_FILE")
+  if [[ "$TYPE" != "test.event" ]]; then
+    echo "FAIL: expected type 'test.event', got '$TYPE'"
+    ERRORS=$((ERRORS + 1))
+  fi
+  K1=$(jq -r '.data.key1' "$WIZARD_EVENTS_FILE")
+  if [[ "$K1" != "value1" ]]; then
+    echo "FAIL: expected data.key1='value1', got '$K1'"
+    ERRORS=$((ERRORS + 1))
   fi
 fi
 

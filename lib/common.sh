@@ -20,77 +20,29 @@ SESSION_PREFIX="wizard"
 WIZARD_EVENTS_FILE="$CONFIG_DIR/events.jsonl"
 WIZARD_EVENTS_ENABLED="${WIZARD_EVENTS_ENABLED:-true}"
 
-# Colors (respect NO_COLOR)
-if [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-}" != "dumb" ]]; then
-  RED='\033[0;31m'
-  GREEN='\033[0;32m'
-  YELLOW='\033[0;33m'
-  BLUE='\033[0;34m'
-  CYAN='\033[0;36m'
-  BOLD='\033[1m'
-  DIM='\033[2m'
-  NC='\033[0m' # No Color
-else
-  RED='' GREEN='' YELLOW='' BLUE='' CYAN='' BOLD='' DIM='' NC=''
-fi
-
-# Logging
-VERBOSE=false
-QUIET=false
-DRY_RUN=false
-
-# Check if dry-run mode is active
-is_dry_run() {
-  [[ "$DRY_RUN" == "true" ]]
-}
-
-# Log a dry-run action (what would happen)
-log_dry_run() {
-  echo -e "${YELLOW}[DRY RUN]${NC} $*" >&2
-}
-
-log_info() {
-  [[ "$QUIET" == "true" ]] && return
-  echo -e "${BLUE}→${NC} $*"
-}
-
-log_success() {
-  [[ "$QUIET" == "true" ]] && return
-  echo -e "${GREEN}✓${NC} $*"
-}
-
-log_warn() {
-  echo -e "${YELLOW}⚠${NC} $*" >&2
-}
-
-log_error() {
-  echo -e "${RED}✗${NC} $*" >&2
-}
-
-log_verbose() {
-  [[ "$VERBOSE" == "true" ]] && echo -e "${DIM}$*${NC}" || true
-}
-
-# Error exit with code
-die() {
-  local code=$1
-  shift
-  log_error "$@"
-  exit "$code"
-}
+# UI: colors, logging, die()
+# shellcheck source=lib/ui.sh
+source "$SCRIPT_DIR/lib/ui.sh"
 
 # Check dependencies
-check_claude() {
-  if ! command -v claude &>/dev/null; then
-    die 3 "Claude CLI not found. Install from: https://claude.ai/download"
-  fi
-}
-
 check_tmux() {
   if ! command -v tmux &>/dev/null; then
     die 1 "tmux not found. Install with: brew install tmux"
   fi
 }
+
+check_jq() {
+  if ! command -v jq &>/dev/null; then
+    die 1 "jq not found. Install with: brew install jq"
+  fi
+}
+
+# Provider system (check_provider, build_provider_command, validate_model_for_provider)
+# shellcheck source=lib/providers/base.sh
+source "$SCRIPT_DIR/lib/providers/base.sh"
+
+# Backward-compat alias used by wizard main for aggregate command
+check_claude() { provider_claude_check; }
 
 tmux_attach_or_switch() {
   local session_name=$1
@@ -103,59 +55,6 @@ tmux_attach_or_switch() {
   fi
 
   tmux attach -t "$session_name"
-}
-
-is_valid_claude_model() {
-  case $1 in
-    haiku|sonnet|opus) return 0 ;;
-    *) return 1 ;;
-  esac
-}
-
-validate_model_for_provider() {
-  local provider=$1
-  local model=$2
-
-  if [[ "$provider" == "claude" ]]; then
-    is_valid_claude_model "$model"
-  else
-    return 0
-  fi
-}
-
-build_provider_command() {
-  local provider=$1
-  local model=$2
-
-  case $provider in
-    claude) echo "claude --dangerously-skip-permissions --model $model" ;;
-    codex) echo "codex --model $model" ;;
-    gemini) echo "gemini --yolo --model $model" ;;
-    opencode) echo "opencode --model $model" ;;
-    *) return 1 ;;
-  esac
-}
-
-check_provider() {
-  local provider=$1
-
-  case $provider in
-    claude)
-      check_claude
-      ;;
-    codex)
-      command -v codex &>/dev/null || die 3 "Codex CLI not found. Ensure 'codex' is on PATH."
-      ;;
-    gemini)
-      command -v gemini &>/dev/null || die 3 "Gemini CLI not found. Ensure 'gemini' is on PATH."
-      ;;
-    opencode)
-      command -v opencode &>/dev/null || die 3 "OpenCode CLI not found. Ensure 'opencode' is on PATH."
-      ;;
-    *)
-      die 2 "Invalid provider: $provider. Must be claude, codex, gemini, or opencode."
-      ;;
-  esac
 }
 
 # Get current wizard session name (from state file, with tmux fallback)
@@ -226,35 +125,57 @@ expand_pattern() {
 # Prints selected full paths, one per line
 tui_select_dirs() {
   local dirs=("$@")
-  local basenames=()
-  local base_to_full=()
+  local labels=()
 
-  for d in "${dirs[@]}"; do
-    basenames+=("$(basename "$d")")
-    base_to_full+=("$d")
+  # Build unique display labels for each directory.
+  # Start with basenames; if any collide, extend with parent path segments
+  # until every label is unique.
+  _build_unique_labels() {
+    local depth=$1
+    labels=()
+    for d in "${dirs[@]}"; do
+      # Extract last N path components as label
+      local label
+      label=$(echo "$d" | rev | cut -d'/' -f1-"$depth" | rev)
+      labels+=("$label")
+    done
+  }
+
+  _has_duplicate_labels() {
+    local count unique_count
+    count=${#labels[@]}
+    unique_count=$(printf '%s\n' "${labels[@]}" | sort -u | wc -l | tr -d ' ')
+    [[ "$unique_count" -lt "$count" ]]
+  }
+
+  local depth=1
+  _build_unique_labels "$depth"
+  while _has_duplicate_labels && [[ $depth -lt 5 ]]; do
+    depth=$((depth + 1))
+    _build_unique_labels "$depth"
   done
 
-  local selected_basenames=""
+  local selected_labels=""
 
   if command -v gum >/dev/null 2>&1; then
-    selected_basenames=$(printf '%s\n' "${basenames[@]}" | \
+    selected_labels=$(printf '%s\n' "${labels[@]}" | \
       gum choose --no-limit --header "Select directories (Space=toggle, Enter=confirm)") || true
   elif command -v fzf >/dev/null 2>&1; then
-    selected_basenames=$(printf '%s\n' "${basenames[@]}" | \
+    selected_labels=$(printf '%s\n' "${labels[@]}" | \
       fzf --multi --header "Tab=toggle, Enter=confirm") || true
   else
     die 3 "Interactive mode requires 'gum' or 'fzf'. Install one: brew install gum  OR  brew install fzf"
   fi
 
-  while IFS= read -r name; do
-    [[ -z "$name" ]] && continue
-    for i in "${!basenames[@]}"; do
-      if [[ "${basenames[$i]}" == "$name" ]]; then
-        echo "${base_to_full[$i]}"
+  while IFS= read -r selected; do
+    [[ -z "$selected" ]] && continue
+    for i in "${!labels[@]}"; do
+      if [[ "${labels[$i]}" == "$selected" ]]; then
+        echo "${dirs[$i]}"
         break
       fi
     done
-  done <<< "$selected_basenames"
+  done <<< "$selected_labels"
 }
 
 # Ensure config directory exists
@@ -262,59 +183,39 @@ ensure_config_dir() {
   mkdir -p "$CONFIG_DIR" "$RECIPES_DIR"
 }
 
-# JSON helpers (used by capture, aggregate)
-# Escape string for JSON (fallback when jq not available)
-json_escape_string() {
-  local s="$1"
-  s="${s//\\/\\\\}"      # backslash
-  s="${s//\"/\\\"}"      # double quote
-  s="${s//$'\n'/\\n}"    # newline
-  s="${s//$'\r'/\\r}"    # carriage return
-  s="${s//$'\t'/\\t}"    # tab
-  printf '%s' "$s"
-}
-
-# Build JSON object with dir, status, output fields
+# JSON helpers (used by capture, aggregate) — requires jq
 build_json_object() {
   local dir="$1"
   local status="$2"
   local output="$3"
 
-  if command -v jq &>/dev/null; then
-    jq -n \
-      --arg dir "$dir" \
-      --arg status "$status" \
-      --arg output "$output" \
-      '{"dir": $dir, "status": $status, "output": $output}'
-  else
-    local escaped_output
-    escaped_output=$(json_escape_string "$output")
-    printf '{"dir": "%s", "status": "%s", "output": "%s"}' "$dir" "$status" "$escaped_output"
-  fi
+  jq -n \
+    --arg dir "$dir" \
+    --arg status "$status" \
+    --arg output "$output" \
+    '{"dir": $dir, "status": $status, "output": $output}'
 }
 
-# Output JSON array from items
 output_json_array() {
   local -n items=$1
-  if command -v jq &>/dev/null; then
-    printf '%s\n' "${items[@]}" | jq -s '.'
-  else
-    local first=true
-    printf '['
-    for item in "${items[@]}"; do
-      if [[ "$first" == "true" ]]; then
-        first=false
-      else
-        printf ','
-      fi
-      printf '%s' "$item"
-    done
-    printf ']\n'
-  fi
+  printf '%s\n' "${items[@]}" | jq -s '.'
 }
 
 # Pane status detection (shared by status, wait, broadcast)
+# Configurable idle-prompt regex — override WIZARD_IDLE_PATTERNS to extend
+WIZARD_IDLE_PATTERNS="${WIZARD_IDLE_PATTERNS:-(^>|^\\\$|^claude>|^codex>|^gemini>|^opencode>|Human:|You:|╭──|❯)}"
+
 # Returns: "idle", "busy", or "exited"
+analyze_pane_content() {
+  local content=$1
+
+  if echo "$content" | grep -qE "$WIZARD_IDLE_PATTERNS"; then
+    echo "idle"
+  else
+    echo "busy"
+  fi
+}
+
 detect_pane_status() {
   local pane_id=$1
 
@@ -329,11 +230,7 @@ detect_pane_status() {
   local last_lines
   last_lines=$(tmux capture-pane -t "$pane_id" -p -S -5 2>/dev/null | tail -5)
 
-  if echo "$last_lines" | grep -qE '(^>|^\$|^claude>|Human:|You:)'; then
-    echo "idle"
-  else
-    echo "busy"
-  fi
+  analyze_pane_content "$last_lines"
 }
 
 # Get last meaningful output from pane based on status
@@ -353,7 +250,7 @@ get_last_output() {
     output=$(echo "$buffer" | grep -v '^[[:space:]]*$' | tail -1)
   else
     # When idle/exited: skip prompts, find last meaningful output
-    output=$(echo "$buffer" | grep -vE '^[[:space:]]*$|^>|^\$|^claude>|Human:|You:' | tail -1)
+    output=$(echo "$buffer" | grep -vE "^[[:space:]]*\$|${WIZARD_IDLE_PATTERNS}" | tail -1)
   fi
 
   # Truncate with ellipsis if needed
