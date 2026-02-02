@@ -129,6 +129,7 @@ complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l opencode -d 'Use
 complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l no-attach -d 'Do not attach to session'
 complete -c wizard -n '__fish_seen_subcommand_from pipeline' -s y -l yes -d 'Skip confirmation'
 complete -c wizard -n '__fish_seen_subcommand_from pipeline' -s h -l help -d 'Show help'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -a status -d 'Show pipeline status'
 
 # aggregate
 complete -c wizard -n '__fish_seen_subcommand_from aggregate' -l format -d 'Output format' -r -a 'summary diff concat'

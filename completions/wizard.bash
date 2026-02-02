@@ -79,7 +79,7 @@ _wizard() {
       return
       ;;
     pipeline)
-      COMPREPLY=($(compgen -W "--prompt --prompt-file --template --aggregate --timeout --output --on-error --retries --keep-session --pattern --model --codex --gemini --opencode --no-attach --yes --help" -- "$cur"))
+      COMPREPLY=($(compgen -W "--prompt --prompt-file --template --aggregate --timeout --output --on-error --retries --keep-session --pattern --model --codex --gemini --opencode --no-attach --yes status --help" -- "$cur"))
       return
       ;;
     aggregate)

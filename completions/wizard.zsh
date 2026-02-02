@@ -142,6 +142,7 @@ _wizard() {
           ;;
         pipeline)
           _arguments \
+            '1:subcommand:(status)' \
             '--prompt[Prompt to broadcast]:prompt:' \
             '--prompt-file[Read prompt from file]:file:_files' \
             '--template[Expand template variables]' \
