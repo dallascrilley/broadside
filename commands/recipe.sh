@@ -392,6 +392,10 @@ recipe_run() {
   source "$script_dir/commands/launch.sh"
   cmd_launch "${launch_args[@]}"
 
+  if [[ "$worktrees_enabled" == "true" ]]; then
+    recipe_warn_missing_worktree_panes "$directory"
+  fi
+
   # If prompt specified, broadcast it
   if [[ -n "$prompt" ]]; then
     log_info "Broadcasting prompt..."
@@ -420,6 +424,48 @@ Read .wizard-task in this worktree to see your assigned PR/issue. Focus only on 
 
 $prompt_body
 EOF
+}
+
+recipe_warn_missing_worktree_panes() {
+  local run_dir=$1
+  [[ -d "$run_dir" ]] || return 0
+
+  local expected_dirs=()
+  while IFS= read -r dir; do
+    [[ -n "$dir" ]] && expected_dirs+=("$dir")
+  done < <(find "$run_dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | sort)
+
+  [[ ${#expected_dirs[@]} -gt 0 ]] || return 0
+
+  local session
+  session=$(get_wizard_session)
+  [[ -n "$session" ]] || return 0
+
+  local pane_dirs=()
+  while IFS= read -r dir; do
+    [[ -n "$dir" ]] && pane_dirs+=("$dir")
+  done < <(tmux list-panes -t "$session" -F '#{pane_current_path}' 2>/dev/null)
+
+  [[ ${#pane_dirs[@]} -gt 0 ]] || return 0
+
+  local missing=()
+  local dir pane_dir found
+  for dir in "${expected_dirs[@]}"; do
+    found=false
+    for pane_dir in "${pane_dirs[@]}"; do
+      if [[ "$dir" == "$pane_dir" ]]; then
+        found=true
+        break
+      fi
+    done
+    if [[ "$found" == "false" ]]; then
+      missing+=("$(basename "$dir")")
+    fi
+  done
+
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    log_warn "Missing panes for ${#missing[@]} worktree(s): ${missing[*]}"
+  fi
 }
 
 recipe_prepare_worktrees() {
@@ -456,7 +502,7 @@ recipe_prepare_worktrees() {
     token=$(echo "$token" | xargs)
     [[ -z "$token" ]] && continue
     items+=("$token")
-  done < <(printf '%s' "$items_raw" | tr ', ' '\n')
+  done < <(printf '%s\n' "$items_raw" | tr ', ' '\n')
 
   if [[ ${#items[@]} -eq 0 ]]; then
     die 2 "No valid items found. Use --items \"pr:123,issue:456\"."
