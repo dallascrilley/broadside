@@ -1,0 +1,44 @@
+#!/bin/bash
+# Run all tests in tests/*.test.sh
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TEST_DIR="$ROOT_DIR/tests"
+
+passed=0
+failed=0
+failures=()
+
+for test_file in "$TEST_DIR"/*.test.sh; do
+  [ -f "$test_file" ] || continue
+  name="$(basename "$test_file" .test.sh)"
+
+  if bash "$test_file" > /dev/null 2>&1; then
+    printf "  \033[0;32m✓\033[0m %s\n" "$name"
+    ((passed++))
+  else
+    printf "  \033[0;31m✗\033[0m %s\n" "$name"
+    ((failed++))
+    failures+=("$test_file")
+  fi
+done
+
+echo ""
+echo "$((passed + failed)) tests, $passed passed, $failed failed"
+
+if [ "$failed" -gt 0 ]; then
+  echo ""
+  echo "Failures:"
+  for f in "${failures[@]}"; do
+    echo "  $(basename "$f")"
+  done
+
+  # Re-run first failure with output for debugging
+  if [ "${VERBOSE:-}" = "1" ] || [ "${CI:-}" = "true" ]; then
+    echo ""
+    echo "--- Output of first failure: $(basename "${failures[0]}") ---"
+    bash "${failures[0]}" 2>&1 || true
+  fi
+
+  exit 1
+fi
