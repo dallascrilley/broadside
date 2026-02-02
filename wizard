@@ -47,6 +47,7 @@ ${BOLD}FLAGS${NC}
   --no-color           Disable colors
   --dry-run            Preview what would happen without executing
   --events-off         Disable event logging
+  --on-complete <cmd>  Run shell command on workflow completion (passed to wait/pipeline)
 
 ${BOLD}EXAMPLES${NC}
   wizard launch                              # Provider in each subdirectory
@@ -149,6 +150,11 @@ main() {
         WIZARD_EVENTS_ENABLED=false
         export WIZARD_EVENTS_ENABLED
         shift
+        ;;
+      --on-complete)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        export WIZARD_ON_COMPLETE="$2"
+        shift 2
         ;;
       -*)
         die 2 "Unknown flag: $1. Run 'wizard --help' for usage."

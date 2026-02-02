@@ -17,6 +17,7 @@ ${BOLD}FLAGS${NC}
   --output <dir>         Capture output directory (default: ./wizard-output/<ts>)
   --on-error <mode>      Error handling: abort, continue (default: abort)
   --retries <n>          Retry failed pane operations up to n times (backoff: 1s, 2s, 4s)
+  --on-complete <cmd>    Run shell command after pipeline completes
   --keep-session         Don't kill session after pipeline completes
   -p, --pattern <glob>   Directory pattern (passed to launch)
   -m, --model <model>    Model name (passed to launch)
@@ -33,6 +34,7 @@ ${BOLD}EXAMPLES${NC}
   wizard pipeline --prompt-file audit.txt --timeout 600 --output ./results
   wizard pipeline --template --prompt "Fix tests in {{basename}}" ~/repos/*
   wizard pipeline --prompt "Create README" --on-error continue --aggregate diff
+  wizard pipeline --prompt "Run tests" --on-complete "curl -X POST https://hooks.example.com"
 
 ${BOLD}PIPELINE STEPS${NC}
   1. Launch panes in target directories
@@ -54,6 +56,7 @@ cmd_pipeline() {
   local on_error="abort"
   local retries=0
   local keep_session=false
+  local on_complete="${WIZARD_ON_COMPLETE:-}"
 
   # Launch passthrough args
   local launch_args=("--no-attach")
@@ -102,6 +105,11 @@ cmd_pipeline() {
       --retries)
         [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         retries="$2"
+        shift 2
+        ;;
+      --on-complete)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        on_complete="$2"
         shift 2
         ;;
       --keep-session)
@@ -271,6 +279,13 @@ cmd_pipeline() {
   fi
 
   emit_event_kv "pipeline.completed" "steps" "$step_num" "output_dir" "${output_dir:-none}"
+
+  # Run completion callback if specified
+  if [[ -n "$on_complete" ]]; then
+    local pane_count
+    pane_count=$(tmux list-panes -t "$session" -F '#{pane_id}' 2>/dev/null | wc -l | tr -d ' ')
+    run_callback "$on_complete" "${session:-}" "$pane_count" "0"
+  fi
 
   echo ""
   echo -e "${GREEN}${BOLD}Pipeline complete${NC}"

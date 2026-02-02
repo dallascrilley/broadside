@@ -368,6 +368,37 @@ retry_with_backoff() {
   return 1
 }
 
+# Run a completion callback command
+# Exports SESSION, PANE_COUNT, EXIT_STATUS to the callback env.
+# Callback failure is logged but does not affect the caller's exit code.
+run_callback() {
+  local callback_cmd="$1"
+  local session="${2:-}"
+  local pane_count="${3:-0}"
+  local exit_status="${4:-0}"
+
+  [[ -n "$callback_cmd" ]] || return 0
+
+  log_info "Running completion callback..."
+  log_verbose "Callback command: $callback_cmd"
+
+  local cb_exit=0
+  SESSION="$session" PANE_COUNT="$pane_count" EXIT_STATUS="$exit_status" \
+    bash -c "$callback_cmd" || cb_exit=$?
+
+  if [[ $cb_exit -ne 0 ]]; then
+    log_warn "Callback exited with status $cb_exit (non-fatal)"
+  else
+    log_success "Callback completed successfully"
+  fi
+
+  emit_event_kv "callback.executed" \
+    "command" "$callback_cmd" \
+    "exit_code" "$cb_exit" \
+    "session" "$session"
+
+  return 0
+}
 # shellcheck source=lib/git.sh
 source "$SCRIPT_DIR/lib/git.sh"
 # shellcheck source=lib/templates.sh

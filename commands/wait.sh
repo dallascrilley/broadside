@@ -11,6 +11,7 @@ ${BOLD}USAGE${NC}
 ${BOLD}FLAGS${NC}
   -t, --timeout <sec>  Timeout in seconds (default: 0 = no timeout)
   --poll <sec>         Poll interval in seconds (default: 3)
+  --on-complete <cmd>  Run shell command after all panes go idle
   -h, --help           Show this help
 
 ${BOLD}EXIT CODES${NC}
@@ -21,6 +22,7 @@ ${BOLD}EXAMPLES${NC}
   wizard wait                        # Wait indefinitely
   wizard wait --timeout 300          # Wait up to 5 minutes
   wizard wait && wizard capture      # Wait then capture
+  wizard wait --on-complete "echo done"  # Run callback when idle
 
 ${BOLD}SCRIPTING${NC}
   Use in scripts to synchronize after broadcast:
@@ -38,6 +40,7 @@ EOF
 cmd_wait() {
   local timeout=0
   local poll_interval=3
+  local on_complete="${WIZARD_ON_COMPLETE:-}"
 
   # Parse flags
   while [[ $# -gt 0 ]]; do
@@ -52,6 +55,11 @@ cmd_wait() {
         ;;
       --poll)
         poll_interval="$2"
+        shift 2
+        ;;
+      --on-complete)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        on_complete="$2"
         shift 2
         ;;
       -*)
@@ -117,6 +125,9 @@ cmd_wait() {
       local total_elapsed=$(($(date +%s) - start_time))
       emit_event_kv "pane.all_idle" "panes" "$total_count" "elapsed" "${total_elapsed}s"
       log_success "All $total_count panes idle"
+      if [[ -n "$on_complete" ]]; then
+        run_callback "$on_complete" "$session" "$total_count" "0"
+      fi
       exit 0
     fi
 
