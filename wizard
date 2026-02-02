@@ -33,6 +33,7 @@ ${BOLD}COMMANDS${NC}
   pipeline             Run launch->broadcast->wait->capture->aggregate
   aggregate            Combine outputs into summary
   report               Generate HTML diff report
+  test                 Run test suites in parallel
   msg                  Publish/subscribe messages
   kill                 Kill the wizard session
   cleanup              Remove merged worktrees and branches
@@ -59,6 +60,7 @@ ${BOLD}EXAMPLES${NC}
   wizard broadcast "Create README.md"        # Send to all panes
   wizard status --watch                      # Monitor progress
   wizard wait && wizard capture              # Wait then capture output
+  wizard test --runner jest --max 4          # Parallel test runner
   wizard msg publish --topic discoveries --text "Found auth pattern"
 
 ${BOLD}QUICK START${NC}
@@ -252,6 +254,10 @@ main() {
     report)
       source "$SCRIPT_DIR/commands/report.sh"
       cmd_report "$@"
+      ;;
+    test)
+      source "$SCRIPT_DIR/commands/test.sh"
+      cmd_test "$@"
       ;;
     kill)
       source "$SCRIPT_DIR/commands/kill.sh"

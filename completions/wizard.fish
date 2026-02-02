@@ -27,6 +27,7 @@ complete -c wizard -n '__fish_use_subcommand' -a plan -d 'Run a multi-session pl
 complete -c wizard -n '__fish_use_subcommand' -a pipeline -d 'Run launch->broadcast->wait->capture->aggregate'
 complete -c wizard -n '__fish_use_subcommand' -a aggregate -d 'Combine outputs into summary'
 complete -c wizard -n '__fish_use_subcommand' -a report -d 'Generate HTML diff report'
+complete -c wizard -n '__fish_use_subcommand' -a test -d 'Run test suites in parallel'
 complete -c wizard -n '__fish_use_subcommand' -a msg -d 'Publish/subscribe messages'
 complete -c wizard -n '__fish_use_subcommand' -a kill -d 'Kill the wizard session'
 complete -c wizard -n '__fish_use_subcommand' -a cleanup -d 'Remove merged worktrees'
@@ -136,6 +137,17 @@ complete -c wizard -n '__fish_seen_subcommand_from aggregate' -s h -l help -d 'S
 complete -c wizard -n '__fish_seen_subcommand_from report' -s o -l output -d 'Output file' -r -F
 complete -c wizard -n '__fish_seen_subcommand_from report' -l no-open -d 'Do not open in browser'
 complete -c wizard -n '__fish_seen_subcommand_from report' -s h -l help -d 'Show help'
+
+# test
+complete -c wizard -n '__fish_seen_subcommand_from test; and not __fish_seen_subcommand_from aggregate' -a aggregate -d 'Aggregate last run'
+complete -c wizard -n '__fish_seen_subcommand_from test; and not __fish_seen_subcommand_from aggregate' -l runner -d 'Runner name' -r -a 'jest pytest go'
+complete -c wizard -n '__fish_seen_subcommand_from test; and not __fish_seen_subcommand_from aggregate' -l dir -d 'Project directory' -r -a '(__fish_complete_directories)'
+complete -c wizard -n '__fish_seen_subcommand_from test; and not __fish_seen_subcommand_from aggregate' -l max -d 'Max panes' -r
+complete -c wizard -n '__fish_seen_subcommand_from test; and not __fish_seen_subcommand_from aggregate' -l timeout -d 'Timeout seconds' -r
+complete -c wizard -n '__fish_seen_subcommand_from test; and not __fish_seen_subcommand_from aggregate' -l session -d 'Session name' -r
+complete -c wizard -n '__fish_seen_subcommand_from test; and not __fish_seen_subcommand_from aggregate' -l no-attach -d 'Do not attach'
+complete -c wizard -n '__fish_seen_subcommand_from test; and __fish_seen_subcommand_from aggregate' -l run-dir -d 'Run directory' -r -a '(__fish_complete_directories)'
+complete -c wizard -n '__fish_seen_subcommand_from test' -s h -l help -d 'Show help'
 
 # msg
 complete -c wizard -n '__fish_seen_subcommand_from msg; and not __fish_seen_subcommand_from publish subscribe' -a publish -d 'Publish a message'
