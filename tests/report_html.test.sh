@@ -96,6 +96,8 @@ REPO_DIR="$TMP_DIR/test-repo"
 mkdir -p "$REPO_DIR"
 cd "$REPO_DIR"
 git init -q
+git config user.email "test@test.com"
+git config user.name "Test"
 git commit --allow-empty -m "init" -q
 
 # Create a change to show up in diff
