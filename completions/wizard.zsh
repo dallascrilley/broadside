@@ -117,6 +117,7 @@ _wizard() {
             'create:Create a recipe interactively'
             'save:Save a recipe from current session'
             'run:Run a saved recipe'
+            'compose:Compose recipes into a sequence'
             'list:List available recipes'
             'show:Show recipe details'
             'delete:Delete a recipe'

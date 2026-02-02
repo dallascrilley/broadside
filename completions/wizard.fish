@@ -95,12 +95,13 @@ complete -c wizard -n '__fish_seen_subcommand_from wait' -l poll -d 'Poll interv
 complete -c wizard -n '__fish_seen_subcommand_from wait' -s h -l help -d 'Show help'
 
 # recipe
-complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run list show delete' -a create -d 'Create a recipe'
-complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run list show delete' -a save -d 'Save from current session'
-complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run list show delete' -a run -d 'Run a saved recipe'
-complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run list show delete' -a list -d 'List available recipes'
-complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run list show delete' -a show -d 'Show recipe details'
-complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run list show delete' -a delete -d 'Delete a recipe'
+complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run compose list show delete' -a create -d 'Create a recipe'
+complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run compose list show delete' -a save -d 'Save from current session'
+complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run compose list show delete' -a run -d 'Run a saved recipe'
+complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run compose list show delete' -a compose -d 'Compose recipes'
+complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run compose list show delete' -a list -d 'List available recipes'
+complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run compose list show delete' -a show -d 'Show recipe details'
+complete -c wizard -n '__fish_seen_subcommand_from recipe; and not __fish_seen_subcommand_from create save run compose list show delete' -a delete -d 'Delete a recipe'
 
 # plan
 complete -c wizard -n '__fish_seen_subcommand_from plan; and not __fish_seen_subcommand_from run' -a run -d 'Run a plan'
