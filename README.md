@@ -1,6 +1,6 @@
 # tmux-wizard
 
-Deploy Claude agents across your codebase in parallel.
+Deploy AI agents across your codebase in parallel.
 
 ```bash
 wizard launch ~/projects --model haiku
@@ -10,7 +10,7 @@ wizard wait && wizard capture
 
 ## What is this?
 
-tmux-wizard lets you spawn Claude CLI instances across multiple directories simultaneously. Run the same prompt across 6 projects at once, capture all outputs, and aggregate results.
+tmux-wizard lets you spawn AI agent instances across multiple directories simultaneously. Run the same prompt across 6 projects at once, capture all outputs, and aggregate results.
 
 **Use cases:**
 
@@ -18,12 +18,17 @@ tmux-wizard lets you spawn Claude CLI instances across multiple directories simu
 - Audit dependencies in parallel
 - Check git status everywhere
 - Run security scans across projects
+- Parallel feature development with worktrees
 - Any bulk AI-powered operation
 
 ## Requirements
 
 - [tmux](https://github.com/tmux/tmux) — Terminal multiplexer
-- [Claude CLI](https://claude.ai/download) — Anthropic's CLI for Claude
+- **At least one AI CLI:**
+  - [Claude CLI](https://claude.ai/download) — Anthropic's CLI (default)
+  - [Codex CLI](https://github.com/openai/codex) — OpenAI's CLI
+  - [Gemini CLI](https://github.com/google/gemini-cli) — Google's CLI
+  - [OpenCode CLI](https://github.com/opencode/cli) — OpenCode's CLI
 
 ## Providers
 
@@ -55,7 +60,7 @@ wizard launch
 # Send a prompt to ALL panes simultaneously
 wizard broadcast "Check if this project has a README. If not, create one."
 
-# Wait for all Claude instances to finish
+# Wait for all agents to finish
 wizard wait
 
 # Capture outputs
@@ -69,18 +74,70 @@ See [QUICKSTART.md](QUICKSTART.md) for more examples.
 
 ## Commands
 
-| Command                     | Description                  |
-| --------------------------- | ---------------------------- |
-| `wizard launch [dir]`       | Spawn Claude in directories  |
-| `wizard broadcast <prompt>` | Send prompt to all panes     |
-| `wizard capture`            | Capture output from panes    |
-| `wizard status`             | Show pane status (idle/busy) |
-| `wizard wait`               | Block until all panes idle   |
-| `wizard recipe`             | Manage saved workflows       |
-| `wizard aggregate`          | Combine outputs              |
-| `wizard kill`               | Kill wizard session          |
+| Command                     | Description                           |
+| --------------------------- | ------------------------------------- |
+| `wizard launch [dir]`       | Spawn AI agents in directories        |
+| `wizard resume`             | Re-attach to existing wizard session  |
+| `wizard broadcast <prompt>` | Send prompt to all panes              |
+| `wizard dispatch`           | Send unique prompts to each pane      |
+| `wizard capture`            | Capture output from panes             |
+| `wizard status`             | Show pane status (idle/busy)          |
+| `wizard monitor`            | Live dashboard view of all panes      |
+| `wizard wait`               | Block until all panes idle            |
+| `wizard recipe`             | Manage saved workflows                |
+| `wizard plan`               | Run multi-session plan (JSON)         |
+| `wizard pipeline`           | Run launch→broadcast→wait→capture→aggregate |
+| `wizard aggregate`          | Combine outputs into summary          |
+| `wizard report`             | Generate HTML diff report             |
+| `wizard cleanup`            | Remove merged worktrees and branches  |
+| `wizard events`             | View structured event log             |
+| `wizard kill`               | Kill wizard session                   |
 
 Run `wizard <command> --help` for detailed usage.
+
+## Features
+
+### Retry & Recovery
+
+Commands support automatic retry with exponential backoff:
+
+```bash
+# Retry failed broadcast up to 3 times
+wizard broadcast "Create README" --retries 3
+
+# Retry failed captures
+wizard capture --retries 3
+
+# Retry in pipeline
+wizard pipeline --retries 3
+```
+
+### Workflow Callbacks
+
+Execute commands when workflows complete:
+
+```bash
+# Run notification after completion
+wizard wait --on-complete 'notify "All agents finished"'
+
+# Chain workflows
+wizard pipeline --on-complete 'wizard report --format html'
+```
+
+### Event Logging
+
+All wizard operations are logged to `~/.config/tmux-wizard/events.jsonl`:
+
+```bash
+# View recent events
+wizard events --tail 10
+
+# Filter by type
+wizard events --type command
+
+# Watch live
+wizard events --follow
+```
 
 ## Recipes
 
@@ -141,6 +198,10 @@ Choose the right model for your task:
 wizard launch --model haiku   # Fast, cheap (default)
 wizard launch --model sonnet  # Balanced
 wizard launch --model opus    # Most capable
+
+# Provider-specific models
+wizard launch --codex --model gpt-4.1
+wizard launch --gemini --model gemini-1.5-pro
 ```
 
 ## Configuration
@@ -148,8 +209,10 @@ wizard launch --model opus    # Most capable
 Environment variables:
 
 - `WIZARD_MODEL` — Default model (default: `haiku`)
+- `WIZARD_PROVIDER` — Default provider (default: `claude`)
 - `WIZARD_MAX_PANES` — Maximum panes (default: `8`)
 - `WIZARD_RECIPES_DIR` — Recipe directory
+- `WIZARD_EVENTS_ENABLED` — Enable event logging (default: `true`)
 
 ## Examples
 
@@ -181,10 +244,17 @@ wizard recipe run git-status
 
 ## How it works
 
-1. **Launch** creates a tmux session with one pane per directory, each running `claude`
+1. **Launch** creates a tmux session with one pane per directory, each running your chosen AI provider
 2. **Broadcast** uses tmux synchronized-panes to send input to all panes at once
-3. **Capture** grabs each pane's scrollback buffer
-4. **Aggregate** optionally uses Claude to summarize results
+3. **Dispatch** sends unique prompts to each pane (e.g., one prompt per directory)
+4. **Capture** grabs each pane's scrollback buffer
+5. **Aggregate** optionally uses Claude to summarize results
+6. **Monitor** provides live dashboard of pane status
+7. **Events** logs all operations for debugging and analytics
+
+## Version
+
+Current version: **1.0.0**
 
 ## License
 

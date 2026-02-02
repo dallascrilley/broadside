@@ -54,6 +54,16 @@ Outputs saved to `./wizard-output/<timestamp>/`
 wizard kill
 ```
 
+## One-Command Workflow
+
+Use `pipeline` to run the entire workflow in one command:
+
+```bash
+wizard pipeline --prompt "Create README.md if missing" --model haiku
+```
+
+This automatically runs: launch → broadcast → wait → capture → aggregate
+
 ## Common Workflows
 
 ### README Generation
@@ -64,6 +74,12 @@ wizard launch --model haiku
 wizard broadcast "Check if README.md exists. If not, create one with project name, description, install instructions, and usage."
 wizard wait --timeout 300
 wizard capture
+```
+
+Or use the pipeline:
+
+```bash
+wizard pipeline --prompt "Check if README.md exists. If not, create one." --model haiku
 ```
 
 ### Dependency Audit
@@ -143,6 +159,72 @@ prompt: |
 wizard recipe run my-workflow
 ```
 
+## Advanced Features
+
+### Resume Existing Session
+
+If you detached from a wizard session, re-attach:
+
+```bash
+wizard resume
+```
+
+### Send Different Prompts to Each Pane
+
+Use `dispatch` to send unique prompts per pane:
+
+```bash
+wizard dispatch  # Interactive: enter prompt for each pane
+wizard dispatch --file prompts.txt  # One prompt per line
+```
+
+### Live Monitoring
+
+Watch all panes in a live dashboard:
+
+```bash
+wizard monitor
+```
+
+Shows idle/busy status, last output, and updates in real-time.
+
+### View Event Log
+
+All wizard operations are logged:
+
+```bash
+wizard events --tail 20  # Last 20 events
+wizard events --type command  # Filter by type
+wizard events --follow  # Live tail
+```
+
+### Retry Failed Operations
+
+Commands support automatic retry with exponential backoff:
+
+```bash
+wizard broadcast "Create README" --retries 3
+wizard capture --retries 3
+wizard pipeline --retries 3
+```
+
+### Workflow Callbacks
+
+Run commands when workflows complete:
+
+```bash
+wizard wait --on-complete 'notify "All agents finished"'
+wizard pipeline --on-complete 'wizard report --format html'
+```
+
+### Cleanup Merged Worktrees
+
+After parallel feature development with worktrees:
+
+```bash
+wizard cleanup  # Removes merged worktrees and branches
+```
+
 ## Tips
 
 ### Model Selection
@@ -193,10 +275,19 @@ Chain commands for automation:
 ```bash
 wizard launch --model haiku --no-attach
 wizard broadcast -y "Generate README"
-wizard wait --timeout 300
+wizard wait --timeout 300 --on-complete 'wizard aggregate --format summary -o report.md'
 wizard capture -o ./output
-wizard aggregate --format summary -o report.md
 wizard kill -y
+```
+
+Or use pipeline for simpler automation:
+
+```bash
+wizard pipeline \
+  --prompt "Generate README" \
+  --model haiku \
+  --retries 3 \
+  --on-complete 'notify "Workflow complete"'
 ```
 
 ### Output Formats
@@ -205,6 +296,7 @@ wizard kill -y
 wizard aggregate --format summary  # Claude summarizes all outputs
 wizard aggregate --format diff     # Show differences between outputs
 wizard aggregate --format concat   # Simple concatenation
+wizard report --format html        # HTML diff report with syntax highlighting
 ```
 
 ## Troubleshooting
@@ -213,21 +305,29 @@ wizard aggregate --format concat   # Simple concatenation
 
 Install from: https://claude.ai/download
 
+Or use a different provider:
+
+```bash
+wizard launch --codex --model gpt-4.1
+wizard launch --gemini --model gemini-1.5-pro
+```
+
 ### "No wizard session active"
 
-Run `wizard launch` first before using other commands.
+Run `wizard launch` first, or use `wizard resume` if you detached.
 
 ### Panes stuck as "busy"
 
-Claude might be processing. Use `wizard status --watch` to monitor, or `wizard wait --timeout 60` with a timeout.
+Claude might be processing. Use `wizard monitor` for live view, or `wizard wait --timeout 60` with a timeout.
 
-### tmux key bindings
+### Check what went wrong
 
-While attached to a wizard session:
+View event log for debugging:
 
-- `Ctrl-b d` — Detach (session keeps running)
-- `Ctrl-b :setw synchronize-panes off` — Disable sync to type in one pane
-- `Ctrl-b :setw synchronize-panes on` — Re-enable sync
+```bash
+wizard events --tail 50
+wizard events --type error
+```
 
 ## Next Steps
 
