@@ -21,6 +21,7 @@ ${BOLD}USAGE${NC}
 
 ${BOLD}COMMANDS${NC}
   launch [dir]          Spawn a provider in directories (default: subdirs of cwd)
+  resume                Re-attach to an existing wizard session
   broadcast <prompt>    Send prompt to all panes
   dispatch             Send unique prompts to each pane
   capture              Capture output from all panes
@@ -187,6 +188,10 @@ main() {
     launch)
       source "$SCRIPT_DIR/commands/launch.sh"
       cmd_launch "$@"
+      ;;
+    resume)
+      source "$SCRIPT_DIR/commands/resume.sh"
+      cmd_resume "$@"
       ;;
     broadcast)
       source "$SCRIPT_DIR/commands/broadcast.sh"

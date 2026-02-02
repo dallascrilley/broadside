@@ -300,6 +300,36 @@ detect_pane_status() {
   fi
 }
 
+# Update session metadata timestamp (used by resume)
+update_session_timestamp() {
+  local config_file="$1"
+  [[ -f "$config_file" ]] || return 1
+
+  local tmp
+  tmp=$(mktemp)
+  jq --arg ts "$(date -Iseconds)" '. + {"resumed": $ts}' "$config_file" > "$tmp" 2>/dev/null && mv "$tmp" "$config_file"
+}
+
+# Clean up stale session file when tmux session no longer exists
+cleanup_stale_session() {
+  local config_file="$CONFIG_DIR/current-session.json"
+  if [[ ! -f "$config_file" ]]; then
+    log_info "No session metadata to clean up."
+    return 0
+  fi
+
+  local session_name
+  session_name=$(jq -r '.session // empty' "$config_file" 2>/dev/null)
+
+  if [[ -n "$session_name" ]] && tmux has-session -t "$session_name" 2>/dev/null; then
+    log_warn "Session '$session_name' is still active. Nothing to clean up."
+    return 0
+  fi
+
+  rm -f "$config_file"
+  log_success "Removed stale session metadata${session_name:+ for \"$session_name\"}."
+}
+
 # shellcheck source=lib/git.sh
 source "$SCRIPT_DIR/lib/git.sh"
 # shellcheck source=lib/templates.sh
