@@ -33,6 +33,7 @@ ${BOLD}COMMANDS${NC}
   pipeline             Run launch->broadcast->wait->capture->aggregate
   aggregate            Combine outputs into summary
   report               Generate HTML diff report
+  msg                  Publish/subscribe messages
   kill                 Kill the wizard session
   cleanup              Remove merged worktrees and branches
   events               View structured event log
@@ -58,6 +59,7 @@ ${BOLD}EXAMPLES${NC}
   wizard broadcast "Create README.md"        # Send to all panes
   wizard status --watch                      # Monitor progress
   wizard wait && wizard capture              # Wait then capture output
+  wizard msg publish --topic discoveries --text "Found auth pattern"
 
 ${BOLD}QUICK START${NC}
   cd ~/projects
@@ -184,6 +186,11 @@ main() {
     check_jq
     source "$SCRIPT_DIR/commands/events.sh"
     cmd_events "$@"
+    exit 0
+  fi
+  if [[ "$cmd" == "msg" ]]; then
+    source "$SCRIPT_DIR/commands/msg.sh"
+    cmd_msg "$@"
     exit 0
   fi
 

@@ -268,7 +268,7 @@ EOF
 recipe_run() {
   local name=""
   local yes=false
-  local items=""
+  local items_raw=""
   local worktree_dir_override=""
   local worktree_branch_prefix_override=""
   local worktree_base_override=""
@@ -286,7 +286,7 @@ recipe_run() {
         ;;
       --items)
         [[ $# -ge 2 ]] || die 2 "Missing value for $1"
-        items="$2"
+        items_raw="$2"
         shift 2
         ;;
       --worktree-dir)
@@ -339,7 +339,7 @@ recipe_run() {
 
   if [[ "$worktrees" == "true" ]]; then
     worktrees_enabled=true
-    [[ -n "$items" ]] || die 2 "Items required. Use --items \"pr:123,issue:456\"."
+    [[ -n "$items_raw" ]] || die 2 "Items required. Use --items \"pr:123,issue:456\"."
   fi
 
   # Show what we're about to do
@@ -352,7 +352,7 @@ recipe_run() {
     worktree_root_display="${worktree_dir_override:-$worktree_dir}"
     worktree_root_display="${worktree_root_display:-.wizard-worktrees}"
     echo -e "  ${DIM}Worktrees:${NC} enabled"
-    echo -e "  ${DIM}Items:${NC}     $items"
+    echo -e "  ${DIM}Items:${NC}     $items_raw"
     echo -e "  ${DIM}WT Root:${NC}   $worktree_root_display"
   fi
   if [[ -n "$prompt" ]]; then
@@ -373,7 +373,7 @@ recipe_run() {
   if [[ "$worktrees_enabled" == "true" ]]; then
     local run_dir
     run_dir=$(recipe_prepare_worktrees \
-      "$items" \
+      "$items_raw" \
       "${worktree_dir_override:-$worktree_dir}" \
       "${worktree_branch_prefix_override:-$worktree_branch_prefix}" \
       "${worktree_base_override:-$worktree_base}")

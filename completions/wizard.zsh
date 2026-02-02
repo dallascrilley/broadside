@@ -17,6 +17,7 @@ _wizard() {
     'pipeline:Run launch->broadcast->wait->capture->aggregate'
     'aggregate:Combine outputs into summary'
     'report:Generate HTML diff report'
+    'msg:Publish/subscribe messages'
     'kill:Kill the wizard session'
     'cleanup:Remove merged worktrees and branches'
     'events:View structured event log'
@@ -169,6 +170,14 @@ _wizard() {
             '(-o --output)'{-o,--output}'[Output file]:file:_files' \
             '--no-open[Do not open in browser]' \
             '(-h --help)'{-h,--help}'[Show help]'
+          ;;
+        msg)
+          _arguments \
+            '(-h --help)'{-h,--help}'[Show help]' \
+            '1:subcommand:(publish subscribe)' \
+            '--topic[Topic name]:topic:(discoveries errors requests completions)' \
+            '--text[Message text]:text:' \
+            '--ttl[Override TTL in seconds]:seconds:'
           ;;
         kill)
           _arguments \
