@@ -24,6 +24,7 @@ ${BOLD}FLAGS${NC}
   --no-attach           Don't attach to session after creating
   --filter-has-file <f> Only include dirs with this file (repeatable, AND logic)
   --filter-branch <b>   Only include git repos on this branch (repeatable, OR logic)
+  --resume              Resume existing session instead of re-launching
   --changed[=base]      Only dirs with changes vs base branch (default: main)
   --changed-uncommitted Only dirs with uncommitted changes
   --depth <n>           Directory depth for --changed mapping (default: 1)
@@ -63,6 +64,7 @@ cmd_launch() {
   local panes_only=false
   local filter_files=()
   local filter_branches=()
+  local resume=false
   local changed_base=""
   local changed_uncommitted=false
   local changed_depth=1
@@ -133,6 +135,10 @@ cmd_launch() {
         filter_branches+=("$2")
         shift 2
         ;;
+      --resume)
+        resume=true
+        shift
+        ;;
       --changed=*)
         changed_base="${1#*=}"
         shift
@@ -159,6 +165,15 @@ cmd_launch() {
         ;;
     esac
   done
+
+  # --resume: delegate to resume command
+  # --resume: delegate to resume command
+  # shellcheck disable=SC2119
+  if $resume; then
+    source "$SCRIPT_DIR/commands/resume.sh"
+    cmd_resume
+    return $?
+  fi
 
   if [[ -n "$provider_override" ]]; then
     provider="$provider_override"
