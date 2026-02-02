@@ -5,7 +5,7 @@ _wizard() {
   local cur prev words cword
   _init_completion || return
 
-  local commands="launch broadcast dispatch capture status monitor wait recipe plan pipeline aggregate report kill cleanup events completion"
+  local commands="launch broadcast dispatch capture status monitor wait recipe plan pipeline aggregate report msg kill cleanup events completion"
   local global_flags="--help --version --verbose --quiet --session --no-color --dry-run --events-off"
 
   # Find the subcommand position
@@ -92,6 +92,21 @@ _wizard() {
       ;;
     report)
       COMPREPLY=($(compgen -W "--output --no-open --help" -- "$cur"))
+      return
+      ;;
+    msg)
+      local msg_subcmds="publish subscribe"
+      local msg_sub=""
+      for ((i = i + 1; i < cword; i++)); do
+        case "${words[i]}" in
+          publish|subscribe) msg_sub="${words[i]}"; break ;;
+        esac
+      done
+      if [[ -z "$msg_sub" ]]; then
+        COMPREPLY=($(compgen -W "$msg_subcmds --help" -- "$cur"))
+      else
+        COMPREPLY=($(compgen -W "--topic --text --ttl --help" -- "$cur"))
+      fi
       return
       ;;
     kill)

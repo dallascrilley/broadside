@@ -27,6 +27,7 @@ complete -c wizard -n '__fish_use_subcommand' -a plan -d 'Run a multi-session pl
 complete -c wizard -n '__fish_use_subcommand' -a pipeline -d 'Run launch->broadcast->wait->capture->aggregate'
 complete -c wizard -n '__fish_use_subcommand' -a aggregate -d 'Combine outputs into summary'
 complete -c wizard -n '__fish_use_subcommand' -a report -d 'Generate HTML diff report'
+complete -c wizard -n '__fish_use_subcommand' -a msg -d 'Publish/subscribe messages'
 complete -c wizard -n '__fish_use_subcommand' -a kill -d 'Kill the wizard session'
 complete -c wizard -n '__fish_use_subcommand' -a cleanup -d 'Remove merged worktrees'
 complete -c wizard -n '__fish_use_subcommand' -a events -d 'View structured event log'
@@ -135,6 +136,16 @@ complete -c wizard -n '__fish_seen_subcommand_from aggregate' -s h -l help -d 'S
 complete -c wizard -n '__fish_seen_subcommand_from report' -s o -l output -d 'Output file' -r -F
 complete -c wizard -n '__fish_seen_subcommand_from report' -l no-open -d 'Do not open in browser'
 complete -c wizard -n '__fish_seen_subcommand_from report' -s h -l help -d 'Show help'
+
+# msg
+complete -c wizard -n '__fish_seen_subcommand_from msg; and not __fish_seen_subcommand_from publish subscribe' -a publish -d 'Publish a message'
+complete -c wizard -n '__fish_seen_subcommand_from msg; and not __fish_seen_subcommand_from publish subscribe' -a subscribe -d 'Read messages'
+complete -c wizard -n '__fish_seen_subcommand_from msg; and __fish_seen_subcommand_from publish' -l topic -d 'Topic name' -r -a 'discoveries errors requests completions'
+complete -c wizard -n '__fish_seen_subcommand_from msg; and __fish_seen_subcommand_from publish' -l text -d 'Message text' -r
+complete -c wizard -n '__fish_seen_subcommand_from msg; and __fish_seen_subcommand_from publish' -l ttl -d 'Override TTL in seconds' -r
+complete -c wizard -n '__fish_seen_subcommand_from msg; and __fish_seen_subcommand_from subscribe' -l topic -d 'Topic name' -r -a 'discoveries errors requests completions'
+complete -c wizard -n '__fish_seen_subcommand_from msg; and __fish_seen_subcommand_from subscribe' -l ttl -d 'Override TTL in seconds' -r
+complete -c wizard -n '__fish_seen_subcommand_from msg' -s h -l help -d 'Show help'
 
 # kill
 complete -c wizard -n '__fish_seen_subcommand_from kill' -s y -l yes -d 'Skip confirmation'
