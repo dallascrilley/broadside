@@ -77,7 +77,7 @@ fi
 
 # Test 4: diff_line_class from report (monitor tests helper isolation)
 # get_last_output returns something from the mock
-RESULT=$(get_last_output "%1")
+RESULT=$(get_last_output "%1" "idle")
 if [[ -z "$RESULT" ]]; then
   echo "FAIL: get_last_output returned empty"
   ERRORS=$((ERRORS + 1))
