@@ -330,6 +330,44 @@ cleanup_stale_session() {
   log_success "Removed stale session metadata${session_name:+ for \"$session_name\"}."
 }
 
+# Retry a command with exponential backoff
+# Usage: retry_with_backoff <max_retries> <delay> <backoff_factor> <command...>
+# Returns: 0 on success, 1 if all retries exhausted
+# Emits: pane.operation.retry on each retry, pane.operation.failed if all fail
+retry_with_backoff() {
+  local max_retries=$1
+  local delay=$2
+  local backoff_factor=$3
+  shift 3
+
+  local attempt=0
+  local current_delay="$delay"
+
+  while [[ $attempt -le $max_retries ]]; do
+    if "$@"; then
+      return 0
+    fi
+
+    attempt=$((attempt + 1))
+    if [[ $attempt -le $max_retries ]]; then
+      emit_event_kv "pane.operation.retry" \
+        "attempt" "$attempt" \
+        "max_retries" "$max_retries" \
+        "delay" "$current_delay" \
+        "command" "$1"
+      log_verbose "Retry $attempt/$max_retries in ${current_delay}s..."
+      sleep "$current_delay"
+      current_delay=$(awk "BEGIN {printf \"%.0f\", $current_delay * $backoff_factor}")
+    fi
+  done
+
+  emit_event_kv "pane.operation.failed" \
+    "attempts" "$((max_retries + 1))" \
+    "command" "$1"
+  log_warn "Operation failed after $((max_retries + 1)) attempts: $1"
+  return 1
+}
+
 # shellcheck source=lib/git.sh
 source "$SCRIPT_DIR/lib/git.sh"
 # shellcheck source=lib/templates.sh

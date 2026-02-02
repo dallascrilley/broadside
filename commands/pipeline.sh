@@ -16,6 +16,7 @@ ${BOLD}FLAGS${NC}
   --timeout <sec>        Max seconds to wait for idle (default: 300)
   --output <dir>         Capture output directory (default: ./wizard-output/<ts>)
   --on-error <mode>      Error handling: abort, continue (default: abort)
+  --retries <n>          Retry failed pane operations up to n times (backoff: 1s, 2s, 4s)
   --keep-session         Don't kill session after pipeline completes
   -p, --pattern <glob>   Directory pattern (passed to launch)
   -m, --model <model>    Model name (passed to launch)
@@ -51,6 +52,7 @@ cmd_pipeline() {
   local timeout=300
   local output_dir=""
   local on_error="abort"
+  local retries=0
   local keep_session=false
 
   # Launch passthrough args
@@ -95,6 +97,11 @@ cmd_pipeline() {
       --on-error)
         [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         on_error="$2"
+        shift 2
+        ;;
+      --retries)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        retries="$2"
         shift 2
         ;;
       --keep-session)
@@ -211,6 +218,7 @@ cmd_pipeline() {
   _pipeline_step "Broadcasting prompt..."
   local broadcast_args=("-y")
   [[ "$template_mode" == "true" ]] && broadcast_args+=("--template")
+  [[ "$retries" -gt 0 ]] && broadcast_args+=("--retries" "$retries")
   broadcast_args+=("$prompt")
   if ! _run_wizard broadcast "${broadcast_args[@]}" 2>&1; then
     _pipeline_fail "broadcast" "Failed to send prompt"
@@ -228,6 +236,7 @@ cmd_pipeline() {
   if [[ -n "$output_dir" ]]; then
     capture_args+=("--output" "$output_dir")
   fi
+  [[ "$retries" -gt 0 ]] && capture_args+=("--retries" "$retries")
   if ! _run_wizard capture "${capture_args[@]}" 2>&1; then
     _pipeline_fail "capture" "Failed to capture output"
   fi

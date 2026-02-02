@@ -57,6 +57,7 @@ complete -c wizard -n '__fish_seen_subcommand_from broadcast' -s t -l template -
 complete -c wizard -n '__fish_seen_subcommand_from broadcast' -l only-idle -d 'Only send to idle panes'
 complete -c wizard -n '__fish_seen_subcommand_from broadcast' -l only-dir -d 'Only send to panes matching glob' -r
 complete -c wizard -n '__fish_seen_subcommand_from broadcast' -l panes -d 'Only send to specific pane indices' -r
+complete -c wizard -n '__fish_seen_subcommand_from broadcast' -l retries -d 'Retry failed sends up to n times' -r
 complete -c wizard -n '__fish_seen_subcommand_from broadcast' -s y -l yes -d 'Skip confirmation'
 complete -c wizard -n '__fish_seen_subcommand_from broadcast' -l dry-run -d 'Preview without executing'
 complete -c wizard -n '__fish_seen_subcommand_from broadcast' -s h -l help -d 'Show help'
@@ -74,6 +75,7 @@ complete -c wizard -n '__fish_seen_subcommand_from capture' -s o -l output -d 'O
 complete -c wizard -n '__fish_seen_subcommand_from capture' -l format -d 'Output format' -r -a 'text json'
 complete -c wizard -n '__fish_seen_subcommand_from capture' -s l -l lines -d 'Scrollback lines' -r
 complete -c wizard -n '__fish_seen_subcommand_from capture' -l watch -d 'Continuous capture'
+complete -c wizard -n '__fish_seen_subcommand_from capture' -l retries -d 'Retry failed captures up to n times' -r
 complete -c wizard -n '__fish_seen_subcommand_from capture' -s h -l help -d 'Show help'
 
 # status
@@ -110,6 +112,7 @@ complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l aggregate -d 'Ag
 complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l timeout -d 'Max seconds to wait' -r
 complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l output -d 'Capture output directory' -r -a '(__fish_complete_directories)'
 complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l on-error -d 'Error handling mode' -r -a 'abort continue'
+complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l retries -d 'Retry failed pane operations up to n times' -r
 complete -c wizard -n '__fish_seen_subcommand_from pipeline' -l keep-session -d 'Keep session after pipeline'
 complete -c wizard -n '__fish_seen_subcommand_from pipeline' -s p -l pattern -d 'Directory pattern' -r
 complete -c wizard -n '__fish_seen_subcommand_from pipeline' -s m -l model -d 'Model name' -r -a 'haiku sonnet opus'
@@ -146,7 +149,7 @@ complete -c wizard -n '__fish_seen_subcommand_from cleanup' -s h -l help -d 'Sho
 
 # events
 complete -c wizard -n '__fish_seen_subcommand_from events' -l tail -d 'Show last N events' -r
-complete -c wizard -n '__fish_seen_subcommand_from events' -l type -d 'Filter by event type' -r -a 'session.created session.killed broadcast.sent capture.completed aggregate.completed pane.all_idle dispatch.sent pipeline.started pipeline.completed'
+complete -c wizard -n '__fish_seen_subcommand_from events' -l type -d 'Filter by event type' -r -a 'session.created session.killed broadcast.sent capture.completed aggregate.completed pane.all_idle dispatch.sent pipeline.started pipeline.completed pane.operation.retry pane.operation.failed'
 complete -c wizard -n '__fish_seen_subcommand_from events' -l since -d 'Show events after timestamp' -r
 complete -c wizard -n '__fish_seen_subcommand_from events' -l json -d 'Raw JSONL output'
 complete -c wizard -n '__fish_seen_subcommand_from events' -l clear -d 'Clear the event log'

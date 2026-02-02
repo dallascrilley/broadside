@@ -14,6 +14,7 @@ ${BOLD}FLAGS${NC}
   --watch              Continuously capture (every 5s)
   --stdout             Print to stdout instead of files
   --json               Output as JSON (implies --stdout)
+  --retries <n>        Retry failed captures up to n times (backoff: 1s, 2s, 4s)
   -h, --help           Show this help
 
 ${BOLD}EXAMPLES${NC}
@@ -41,6 +42,7 @@ cmd_capture() {
   local watch=false
   local to_stdout=false
   local json_output=false
+  local retries=0
 
   # Parse flags
   while [[ $# -gt 0 ]]; do
@@ -69,6 +71,11 @@ cmd_capture() {
         json_output=true
         to_stdout=true  # JSON implies stdout
         shift
+        ;;
+      --retries)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        retries="$2"
+        shift 2
         ;;
       -*)
         die 2 "Unknown flag: $1. Run 'wizard capture --help' for usage."
@@ -104,11 +111,27 @@ cmd_capture() {
       local dir_name
       dir_name=$(basename "$pane_path")
       local pane_output
-      pane_output=$(tmux capture-pane -t "$pane_id" -p -S -"$lines")
+      local capture_status="success"
+
+      # shellcheck disable=SC2329
+      _try_capture() {
+        pane_output=$(tmux capture-pane -t "$1" -p -S -"$2" 2>/dev/null)
+        [[ -n "$pane_output" ]]
+      }
+
+      if [[ "$retries" -gt 0 ]]; then
+        if ! retry_with_backoff "$retries" 1 2 _try_capture "$pane_id" "$lines"; then
+          capture_status="failed"
+          pane_output=""
+          log_error "Failed to capture pane $dir_name after $retries retries"
+        fi
+      else
+        pane_output=$(tmux capture-pane -t "$pane_id" -p -S -"$lines")
+      fi
 
       if [[ "$json_output" == "true" ]]; then
         local item
-        item=$(build_json_object "$pane_path" "success" "$pane_output")
+        item=$(build_json_object "$pane_path" "$capture_status" "$pane_output")
         json_items+=("$item")
         count=$((count + 1))
       elif [[ "$to_stdout" == "true" ]]; then
