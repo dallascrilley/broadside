@@ -502,7 +502,7 @@ recipe_prepare_worktrees() {
     token=$(echo "$token" | xargs)
     [[ -z "$token" ]] && continue
     items+=("$token")
-  done < <(printf '%s' "$items_raw" | tr ', ' '\n')
+  done < <(printf '%s\n' "$items_raw" | tr ', ' '\n')
 
   if [[ ${#items[@]} -eq 0 ]]; then
     die 2 "No valid items found. Use --items \"pr:123,issue:456\"."
