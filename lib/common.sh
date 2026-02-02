@@ -125,35 +125,57 @@ expand_pattern() {
 # Prints selected full paths, one per line
 tui_select_dirs() {
   local dirs=("$@")
-  local basenames=()
-  local base_to_full=()
+  local labels=()
 
-  for d in "${dirs[@]}"; do
-    basenames+=("$(basename "$d")")
-    base_to_full+=("$d")
+  # Build unique display labels for each directory.
+  # Start with basenames; if any collide, extend with parent path segments
+  # until every label is unique.
+  _build_unique_labels() {
+    local depth=$1
+    labels=()
+    for d in "${dirs[@]}"; do
+      # Extract last N path components as label
+      local label
+      label=$(echo "$d" | rev | cut -d'/' -f1-"$depth" | rev)
+      labels+=("$label")
+    done
+  }
+
+  _has_duplicate_labels() {
+    local count unique_count
+    count=${#labels[@]}
+    unique_count=$(printf '%s\n' "${labels[@]}" | sort -u | wc -l | tr -d ' ')
+    [[ "$unique_count" -lt "$count" ]]
+  }
+
+  local depth=1
+  _build_unique_labels "$depth"
+  while _has_duplicate_labels && [[ $depth -lt 5 ]]; do
+    depth=$((depth + 1))
+    _build_unique_labels "$depth"
   done
 
-  local selected_basenames=""
+  local selected_labels=""
 
   if command -v gum >/dev/null 2>&1; then
-    selected_basenames=$(printf '%s\n' "${basenames[@]}" | \
+    selected_labels=$(printf '%s\n' "${labels[@]}" | \
       gum choose --no-limit --header "Select directories (Space=toggle, Enter=confirm)") || true
   elif command -v fzf >/dev/null 2>&1; then
-    selected_basenames=$(printf '%s\n' "${basenames[@]}" | \
+    selected_labels=$(printf '%s\n' "${labels[@]}" | \
       fzf --multi --header "Tab=toggle, Enter=confirm") || true
   else
     die 3 "Interactive mode requires 'gum' or 'fzf'. Install one: brew install gum  OR  brew install fzf"
   fi
 
-  while IFS= read -r name; do
-    [[ -z "$name" ]] && continue
-    for i in "${!basenames[@]}"; do
-      if [[ "${basenames[$i]}" == "$name" ]]; then
-        echo "${base_to_full[$i]}"
+  while IFS= read -r selected; do
+    [[ -z "$selected" ]] && continue
+    for i in "${!labels[@]}"; do
+      if [[ "${labels[$i]}" == "$selected" ]]; then
+        echo "${dirs[$i]}"
         break
       fi
     done
-  done <<< "$selected_basenames"
+  done <<< "$selected_labels"
 }
 
 # Ensure config directory exists
