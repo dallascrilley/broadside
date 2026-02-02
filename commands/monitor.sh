@@ -26,48 +26,7 @@ Press Ctrl+C to exit.
 EOF
 }
 
-# Get last non-empty, non-prompt line from pane
-get_last_output() {
-  local pane_id=$1
-  local lines
-  lines=$(tmux capture-pane -t "$pane_id" -p 2>/dev/null | grep -v '^$' | tail -5)
-
-  # Filter out prompt lines and get the last meaningful output
-  local last_line
-  last_line=$(echo "$lines" | grep -vE '(^>|^\$|^claude>|Human:|You:|\[wizard\])' | tail -1)
-
-  # If nothing found, just get the last non-empty line
-  if [[ -z "$last_line" ]]; then
-    last_line=$(echo "$lines" | tail -1)
-  fi
-
-  echo "$last_line"
-}
-
-# Detect pane status (reused from status.sh pattern)
-detect_pane_status() {
-  local pane_id=$1
-
-  # Get pane info
-  local pane_pid
-  pane_pid=$(tmux display-message -t "$pane_id" -p '#{pane_pid}' 2>/dev/null)
-
-  # Check if process is still running
-  if ! kill -0 "$pane_pid" 2>/dev/null; then
-    echo "exited"
-    return
-  fi
-
-  # Check pane content for idle indicators
-  local last_lines
-  last_lines=$(tmux capture-pane -t "$pane_id" -p -S -5 2>/dev/null | tail -5)
-
-  if echo "$last_lines" | grep -qE '(^>|^\$|^claude>|Human:|You:)'; then
-    echo "idle"
-  else
-    echo "busy"
-  fi
-}
+# detect_pane_status and get_last_output are defined in lib/common.sh
 
 # Truncate string to max length with ellipsis
 truncate() {
@@ -130,8 +89,7 @@ render_dashboard() {
     total=$((total + 1))
 
     local last_output
-    last_output=$(get_last_output "$pane_id")
-    last_output=$(truncate "$last_output" "$output_width")
+    last_output=$(get_last_output "$pane_id" "$status" "$output_width")
     # Escape special chars for printf
     last_output="${last_output//\\/\\\\}"
     last_output="${last_output//%/%%}"

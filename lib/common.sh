@@ -300,6 +300,34 @@ detect_pane_status() {
   fi
 }
 
+# Get last meaningful output from pane based on status
+# Used by status, monitor commands
+get_last_output() {
+  local pane_id=$1
+  local status=$2
+  local max_width=${3:-40}
+
+  local buffer
+  buffer=$(tmux capture-pane -t "$pane_id" -p -S -15 2>/dev/null)
+
+  local output=""
+
+  if [[ "$status" == "busy" ]]; then
+    # When busy: show last non-empty line (what's happening now)
+    output=$(echo "$buffer" | grep -v '^[[:space:]]*$' | tail -1)
+  else
+    # When idle/exited: skip prompts, find last meaningful output
+    output=$(echo "$buffer" | grep -vE '^[[:space:]]*$|^>|^\$|^claude>|Human:|You:' | tail -1)
+  fi
+
+  # Truncate with ellipsis if needed
+  if [[ ${#output} -gt $max_width ]]; then
+    output="${output:0:$((max_width-3))}..."
+  fi
+
+  echo "$output"
+}
+
 # Update session metadata timestamp (used by resume)
 update_session_timestamp() {
   local config_file="$1"
