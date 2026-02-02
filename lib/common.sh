@@ -315,6 +315,16 @@ output_json_array() {
 
 # Pane status detection (shared by status, wait, broadcast)
 # Returns: "idle", "busy", or "exited"
+analyze_pane_content() {
+  local content=$1
+
+  if echo "$content" | grep -qE '(^>|^\$|^claude>|Human:|You:)'; then
+    echo "idle"
+  else
+    echo "busy"
+  fi
+}
+
 detect_pane_status() {
   local pane_id=$1
 
@@ -329,11 +339,7 @@ detect_pane_status() {
   local last_lines
   last_lines=$(tmux capture-pane -t "$pane_id" -p -S -5 2>/dev/null | tail -5)
 
-  if echo "$last_lines" | grep -qE '(^>|^\$|^claude>|Human:|You:)'; then
-    echo "idle"
-  else
-    echo "busy"
-  fi
+  analyze_pane_content "$last_lines"
 }
 
 # Get last meaningful output from pane based on status
