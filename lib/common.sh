@@ -17,6 +17,7 @@ export DEFAULT_MAX_PANES="${WIZARD_MAX_PANES:-8}"
 RECIPES_DIR="${WIZARD_RECIPES_DIR:-$HOME/.config/tmux-wizard/recipes}"
 CONFIG_DIR="${HOME}/.config/tmux-wizard"
 MESSAGE_BUS_DIR="${CONFIG_DIR}/message-bus"
+METRICS_FILE="${CONFIG_DIR}/metrics.json"
 SESSION_PREFIX="wizard"
 WIZARD_EVENTS_FILE="$CONFIG_DIR/events.jsonl"
 WIZARD_EVENTS_ENABLED="${WIZARD_EVENTS_ENABLED:-true}"
@@ -41,6 +42,10 @@ check_jq() {
 # Provider system (check_provider, build_provider_command, validate_model_for_provider)
 # shellcheck source=lib/providers/base.sh
 source "$SCRIPT_DIR/lib/providers/base.sh"
+
+# Metrics helpers
+# shellcheck source=lib/metrics.sh
+source "$SCRIPT_DIR/lib/metrics.sh"
 
 # Backward-compat alias used by wizard main for aggregate command
 check_claude() { provider_claude_check; }

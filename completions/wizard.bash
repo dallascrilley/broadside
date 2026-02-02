@@ -5,7 +5,7 @@ _wizard() {
   local cur prev words cword
   _init_completion || return
 
-  local commands="launch broadcast dispatch capture status monitor wait recipe plan pipeline aggregate report test msg kill cleanup events completion"
+  local commands="launch broadcast dispatch capture status monitor wait recipe plan pipeline aggregate report test metrics msg kill cleanup events completion"
   local global_flags="--help --version --verbose --quiet --session --no-color --dry-run --events-off"
 
   # Find the subcommand position
@@ -107,6 +107,10 @@ _wizard() {
       else
         COMPREPLY=($(compgen -W "--run-dir --help" -- "$cur"))
       fi
+      return
+      ;;
+    metrics)
+      COMPREPLY=($(compgen -W "--json --last --help" -- "$cur"))
       return
       ;;
     msg)

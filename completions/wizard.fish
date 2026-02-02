@@ -28,6 +28,7 @@ complete -c wizard -n '__fish_use_subcommand' -a pipeline -d 'Run launch->broadc
 complete -c wizard -n '__fish_use_subcommand' -a aggregate -d 'Combine outputs into summary'
 complete -c wizard -n '__fish_use_subcommand' -a report -d 'Generate HTML diff report'
 complete -c wizard -n '__fish_use_subcommand' -a test -d 'Run test suites in parallel'
+complete -c wizard -n '__fish_use_subcommand' -a metrics -d 'Show metrics and history'
 complete -c wizard -n '__fish_use_subcommand' -a msg -d 'Publish/subscribe messages'
 complete -c wizard -n '__fish_use_subcommand' -a kill -d 'Kill the wizard session'
 complete -c wizard -n '__fish_use_subcommand' -a cleanup -d 'Remove merged worktrees'
@@ -148,6 +149,11 @@ complete -c wizard -n '__fish_seen_subcommand_from test; and not __fish_seen_sub
 complete -c wizard -n '__fish_seen_subcommand_from test; and not __fish_seen_subcommand_from aggregate' -l no-attach -d 'Do not attach'
 complete -c wizard -n '__fish_seen_subcommand_from test; and __fish_seen_subcommand_from aggregate' -l run-dir -d 'Run directory' -r -a '(__fish_complete_directories)'
 complete -c wizard -n '__fish_seen_subcommand_from test' -s h -l help -d 'Show help'
+
+# metrics
+complete -c wizard -n '__fish_seen_subcommand_from metrics' -l json -d 'Output raw metrics JSON'
+complete -c wizard -n '__fish_seen_subcommand_from metrics' -l last -d 'Show last N recipe runs' -r
+complete -c wizard -n '__fish_seen_subcommand_from metrics' -s h -l help -d 'Show help'
 
 # msg
 complete -c wizard -n '__fish_seen_subcommand_from msg; and not __fish_seen_subcommand_from publish subscribe' -a publish -d 'Publish a message'

@@ -34,6 +34,7 @@ ${BOLD}COMMANDS${NC}
   aggregate            Combine outputs into summary
   report               Generate HTML diff report
   test                 Run test suites in parallel
+  metrics              Show metrics and history
   msg                  Publish/subscribe messages
   kill                 Kill the wizard session
   cleanup              Remove merged worktrees and branches
@@ -61,6 +62,7 @@ ${BOLD}EXAMPLES${NC}
   wizard status --watch                      # Monitor progress
   wizard wait && wizard capture              # Wait then capture output
   wizard test --runner jest --max 4          # Parallel test runner
+  wizard metrics                            # Show metrics
   wizard msg publish --topic discoveries --text "Found auth pattern"
 
 ${BOLD}QUICK START${NC}
@@ -258,6 +260,10 @@ main() {
     test)
       source "$SCRIPT_DIR/commands/test.sh"
       cmd_test "$@"
+      ;;
+    metrics)
+      source "$SCRIPT_DIR/commands/metrics.sh"
+      cmd_metrics "$@"
       ;;
     kill)
       source "$SCRIPT_DIR/commands/kill.sh"
