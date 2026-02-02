@@ -28,6 +28,7 @@ ${BOLD}FLAGS${NC}
   --changed[=base]      Only dirs with changes vs base branch (default: main)
   --changed-uncommitted Only dirs with uncommitted changes
   --depth <n>           Directory depth for --changed mapping (default: 1)
+  -i, --interactive     Select directories via TUI checklist (requires gum or fzf)
   -h, --help            Show this help
 
 ${BOLD}EXAMPLES${NC}
@@ -44,6 +45,8 @@ ${BOLD}EXAMPLES${NC}
   wizard launch --changed                    # Only dirs with changes vs main
   wizard launch --changed=develop            # Only dirs with changes vs develop
   wizard launch --changed-uncommitted        # Only dirs with uncommitted changes
+  wizard launch -i                           # Interactive directory selection
+  wizard launch -i --filter-has-file .git    # Interactive, pre-filtered to git repos
 
 ${BOLD}MODELS${NC}
   For provider=claude: haiku, sonnet, opus
@@ -68,6 +71,7 @@ cmd_launch() {
   local changed_base=""
   local changed_uncommitted=false
   local changed_depth=1
+  local interactive=false
 
   # Parse flags
   while [[ $# -gt 0 ]]; do
@@ -155,6 +159,10 @@ cmd_launch() {
         [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         changed_depth="$2"
         shift 2
+        ;;
+      -i|--interactive)
+        interactive=true
+        shift
         ;;
       -*)
         die 2 "Unknown flag: $1. Run 'wizard launch --help' for usage."
@@ -273,6 +281,21 @@ cmd_launch() {
     log_info "Found $total_found directories, $skipped skipped by filters"
   else
     log_info "Found ${#dirs[@]} directories"
+  fi
+
+  # Interactive TUI selection
+  if [[ "$interactive" == "true" ]]; then
+    local selected=()
+    while IFS= read -r sel; do
+      [[ -n "$sel" ]] && selected+=("$sel")
+    done < <(tui_select_dirs "${dirs[@]}")
+
+    if [[ ${#selected[@]} -eq 0 ]]; then
+      die 1 "No directories selected."
+    fi
+
+    dirs=("${selected[@]}")
+    log_info "Selected ${#dirs[@]} directories"
   fi
 
   # Limit panes

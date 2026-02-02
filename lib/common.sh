@@ -221,6 +221,42 @@ expand_pattern() {
   fi
 }
 
+# Interactive TUI directory selector (gum -> fzf fallback)
+# Args: full directory paths
+# Prints selected full paths, one per line
+tui_select_dirs() {
+  local dirs=("$@")
+  local basenames=()
+  local base_to_full=()
+
+  for d in "${dirs[@]}"; do
+    basenames+=("$(basename "$d")")
+    base_to_full+=("$d")
+  done
+
+  local selected_basenames=""
+
+  if command -v gum >/dev/null 2>&1; then
+    selected_basenames=$(printf '%s\n' "${basenames[@]}" | \
+      gum choose --no-limit --header "Select directories (Space=toggle, Enter=confirm)") || true
+  elif command -v fzf >/dev/null 2>&1; then
+    selected_basenames=$(printf '%s\n' "${basenames[@]}" | \
+      fzf --multi --header "Tab=toggle, Enter=confirm") || true
+  else
+    die 3 "Interactive mode requires 'gum' or 'fzf'. Install one: brew install gum  OR  brew install fzf"
+  fi
+
+  while IFS= read -r name; do
+    [[ -z "$name" ]] && continue
+    for i in "${!basenames[@]}"; do
+      if [[ "${basenames[$i]}" == "$name" ]]; then
+        echo "${base_to_full[$i]}"
+        break
+      fi
+    done
+  done <<< "$selected_basenames"
+}
+
 # Ensure config directory exists
 ensure_config_dir() {
   mkdir -p "$CONFIG_DIR" "$RECIPES_DIR"
