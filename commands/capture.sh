@@ -105,6 +105,8 @@ cmd_capture() {
     panes=$(tmux list-panes -t "$session" -F '#{pane_id}|#{pane_current_path}')
 
     local count=0
+    local success_count=0
+    local failure_count=0
     local json_items=()
 
     while IFS='|' read -r pane_id pane_path; do
@@ -127,6 +129,16 @@ cmd_capture() {
         fi
       else
         pane_output=$(tmux capture-pane -t "$pane_id" -p -S -"$lines")
+      fi
+
+      local classification="unknown"
+      if [[ -n "$pane_output" ]]; then
+        classification=$(metrics_classify_output "$pane_output")
+        if [[ "$classification" == "success" ]]; then
+          success_count=$((success_count + 1))
+        elif [[ "$classification" == "failure" ]]; then
+          failure_count=$((failure_count + 1))
+        fi
       fi
 
       if [[ "$json_output" == "true" ]]; then
@@ -154,6 +166,10 @@ cmd_capture() {
         count=$((count + 1))
       fi
     done <<< "$panes"
+
+    if [[ "$success_count" -gt 0 || "$failure_count" -gt 0 ]]; then
+      metrics_record_capture_counts "$success_count" "$failure_count"
+    fi
 
     if [[ "$json_output" == "true" ]]; then
       output_json_array json_items

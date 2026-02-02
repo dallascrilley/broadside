@@ -385,6 +385,7 @@ cmd_launch() {
 EOF
 
   emit_event_kv "session.created" "dirs" "${#dirs[@]}" "model" "$model" "provider" "$provider" "session" "$session_name"
+  metrics_record_session_start "$session_name" "${#dirs[@]}"
 
   # Output
   log_success "Created session '${CYAN}$session_name${NC}' with ${#dirs[@]} panes"

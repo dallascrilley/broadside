@@ -279,11 +279,12 @@ recipe_run() {
   local worktree_branch_prefix_override=""
   local worktree_base_override=""
   local worktrees_enabled=false
+  local metrics=false
 
   while [[ $# -gt 0 ]]; do
     case $1 in
       -h|--help)
-        echo "Usage: wizard recipe run <name> [--yes] [--items \"pr:123,issue:456\"] [--worktree-dir DIR] [--worktree-branch-prefix PREFIX] [--worktree-base REF]"
+        echo "Usage: wizard recipe run <name> [--yes] [--metrics] [--items \"pr:123,issue:456\"] [--worktree-dir DIR] [--worktree-branch-prefix PREFIX] [--worktree-base REF]"
         exit 0
         ;;
       -y|--yes)
@@ -309,6 +310,10 @@ recipe_run() {
         [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         worktree_base_override="$2"
         shift 2
+        ;;
+      --metrics)
+        metrics=true
+        shift
         ;;
       *)
         name="$1"
@@ -351,6 +356,11 @@ recipe_run() {
   # Expand recipe-level template variables
   if [[ -n "$prompt" ]]; then
     prompt=$(expand_recipe_template "$prompt" "$directory")
+  fi
+
+  local metrics_start_ts=""
+  if [[ "$metrics" == "true" ]]; then
+    metrics_start_ts=$(date -u -Iseconds)
   fi
 
   # Show what we're about to do
@@ -433,6 +443,31 @@ recipe_run() {
     else
       echo "$prompt" | cmd_broadcast --yes
     fi
+  fi
+
+  if [[ "$metrics" == "true" ]]; then
+    source "$script_dir/commands/wait.sh"
+    cmd_wait
+    source "$script_dir/commands/capture.sh"
+    cmd_capture --json >/dev/null 2>&1 || true
+
+    local metrics_end_ts
+    metrics_end_ts=$(date -u -Iseconds)
+    local start_epoch end_epoch duration
+    start_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%SZ" "$metrics_start_ts" +%s 2>/dev/null || date -d "$metrics_start_ts" +%s 2>/dev/null || echo 0)
+    end_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%SZ" "$metrics_end_ts" +%s 2>/dev/null || date -d "$metrics_end_ts" +%s 2>/dev/null || echo 0)
+    if [[ "$start_epoch" -gt 0 && "$end_epoch" -gt 0 ]]; then
+      duration=$((end_epoch - start_epoch))
+    else
+      duration=0
+    fi
+    local failures
+    failures=$(metrics_get_last_capture_failure)
+    local success="true"
+    if [[ "$failures" -gt 0 ]]; then
+      success="false"
+    fi
+    metrics_record_recipe_run "$name" "$metrics_start_ts" "$metrics_end_ts" "$duration" "$success"
   fi
 
   # Attach to session

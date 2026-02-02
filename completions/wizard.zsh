@@ -18,6 +18,7 @@ _wizard() {
     'aggregate:Combine outputs into summary'
     'report:Generate HTML diff report'
     'test:Run test suites in parallel'
+    'metrics:Show metrics and history'
     'msg:Publish/subscribe messages'
     'kill:Kill the wizard session'
     'cleanup:Remove merged worktrees and branches'
@@ -183,6 +184,12 @@ _wizard() {
             '--session[Session name]:session:' \
             '--no-attach[Do not attach]' \
             '--run-dir[Run directory]:dir:_directories'
+          ;;
+        metrics)
+          _arguments \
+            '(-h --help)'{-h,--help}'[Show help]' \
+            '--json[Output raw metrics JSON]' \
+            '--last[Show last N recipe runs]:count:'
           ;;
         msg)
           _arguments \

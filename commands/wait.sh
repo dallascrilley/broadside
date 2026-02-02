@@ -77,6 +77,14 @@ cmd_wait() {
 
   local start_time
   start_time=$(date +%s)
+  local session_start
+  session_start=$(metrics_get_session_start "$session")
+  if [[ -z "$session_start" ]]; then
+    metrics_record_session_start "$session" "0"
+    session_start=$(metrics_get_session_start "$session")
+  fi
+  local session_start_epoch
+  session_start_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%SZ" "$session_start" +%s 2>/dev/null || date -d "$session_start" +%s 2>/dev/null || echo "$start_time")
 
   log_info "Waiting for panes to become idle..."
 
@@ -106,6 +114,14 @@ cmd_wait() {
       status=$(detect_pane_status "$pane_id")
       if [[ "$status" == "busy" ]]; then
         busy_count=$((busy_count + 1))
+      elif [[ "$status" == "idle" ]]; then
+        if ! metrics_has_pane_idle "$session" "$pane_id"; then
+          local now
+          now=$(date +%s)
+          local elapsed
+          elapsed=$((now - session_start_epoch))
+          metrics_record_pane_idle "$session" "$pane_id" "$elapsed"
+        fi
       fi
     done <<< "$pane_ids"
 
@@ -124,6 +140,7 @@ cmd_wait() {
       echo ""
       local total_elapsed=$(($(date +%s) - start_time))
       emit_event_kv "pane.all_idle" "panes" "$total_count" "elapsed" "${total_elapsed}s"
+      metrics_record_session_total "$session" "$total_elapsed"
       log_success "All $total_count panes idle"
       if [[ -n "$on_complete" ]]; then
         run_callback "$on_complete" "$session" "$total_count" "0"
