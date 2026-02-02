@@ -20,6 +20,7 @@ _wizard() {
     'test:Run test suites in parallel'
     'metrics:Show metrics and history'
     'inject:Send context to panes'
+    'escalations:List/view escalated errors'
     'msg:Publish/subscribe messages'
     'kill:Kill the wizard session'
     'cleanup:Remove merged worktrees and branches'
@@ -199,6 +200,13 @@ _wizard() {
             '--all[Send to all panes]' \
             '--file[Read context from file]:file:_files' \
             '--text[Context text]:text:'
+          ;;
+        escalations)
+          _arguments \
+            '(-h --help)'{-h,--help}'[Show help]' \
+            '1:subcommand:(list show)' \
+            '--last[Limit list to N entries]:count:' \
+            '--file[Escalation file]:file:_files'
           ;;
         msg)
           _arguments \

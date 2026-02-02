@@ -30,6 +30,7 @@ complete -c wizard -n '__fish_use_subcommand' -a report -d 'Generate HTML diff r
 complete -c wizard -n '__fish_use_subcommand' -a test -d 'Run test suites in parallel'
 complete -c wizard -n '__fish_use_subcommand' -a metrics -d 'Show metrics and history'
 complete -c wizard -n '__fish_use_subcommand' -a inject -d 'Send context to panes'
+complete -c wizard -n '__fish_use_subcommand' -a escalations -d 'List/view escalated errors'
 complete -c wizard -n '__fish_use_subcommand' -a msg -d 'Publish/subscribe messages'
 complete -c wizard -n '__fish_use_subcommand' -a kill -d 'Kill the wizard session'
 complete -c wizard -n '__fish_use_subcommand' -a cleanup -d 'Remove merged worktrees'
@@ -162,6 +163,13 @@ complete -c wizard -n '__fish_seen_subcommand_from inject' -l all -d 'Send to al
 complete -c wizard -n '__fish_seen_subcommand_from inject' -l file -d 'Read context from file' -r -F
 complete -c wizard -n '__fish_seen_subcommand_from inject' -l text -d 'Context text' -r
 complete -c wizard -n '__fish_seen_subcommand_from inject' -s h -l help -d 'Show help'
+
+# escalations
+complete -c wizard -n '__fish_seen_subcommand_from escalations; and not __fish_seen_subcommand_from list show' -a list -d 'List escalations'
+complete -c wizard -n '__fish_seen_subcommand_from escalations; and not __fish_seen_subcommand_from list show' -a show -d 'Show escalation'
+complete -c wizard -n '__fish_seen_subcommand_from escalations' -l last -d 'Limit list to N entries' -r
+complete -c wizard -n '__fish_seen_subcommand_from escalations' -l file -d 'Escalation file' -r -F
+complete -c wizard -n '__fish_seen_subcommand_from escalations' -s h -l help -d 'Show help'
 
 # msg
 complete -c wizard -n '__fish_seen_subcommand_from msg; and not __fish_seen_subcommand_from publish subscribe' -a publish -d 'Publish a message'

@@ -280,6 +280,7 @@ recipe_run() {
   local worktree_base_override=""
   local worktrees_enabled=false
   local metrics=false
+  local error_patterns_raw=""
 
   while [[ $# -gt 0 ]]; do
     case $1 in
@@ -315,6 +316,11 @@ recipe_run() {
         metrics=true
         shift
         ;;
+      --error-pattern)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        error_patterns_raw="${error_patterns_raw:+${error_patterns_raw}|}$2"
+        shift 2
+        ;;
       *)
         name="$1"
         shift
@@ -334,6 +340,7 @@ recipe_run() {
   # Parse YAML (simple grep-based for bash)
   local model directory pattern prompt
   local worktrees worktree_dir worktree_branch_prefix worktree_base
+  local recipe_error_patterns
   model=$(recipe_get_value "model" "$recipe_file")
   directory=$(recipe_get_value "directory" "$recipe_file")
   pattern=$(recipe_get_value "pattern" "$recipe_file")
@@ -341,6 +348,7 @@ recipe_run() {
   worktree_dir=$(recipe_get_value "worktree_dir" "$recipe_file")
   worktree_branch_prefix=$(recipe_get_value "worktree_branch_prefix" "$recipe_file")
   worktree_base=$(recipe_get_value "worktree_base" "$recipe_file")
+  recipe_error_patterns=$(recipe_get_list "error_patterns" "$recipe_file")
 
   # Extract multiline prompt (everything after "prompt: |" until next key or EOF)
   prompt=$(sed -n '/^prompt:/,/^[a-z]/p' "$recipe_file" | tail -n +2 | grep -v '^[a-z]' | sed 's/^  //')
@@ -406,6 +414,20 @@ recipe_run() {
     fi
   fi
 
+  if [[ -n "$recipe_error_patterns" ]]; then
+    local joined=""
+    local pattern_line
+    while IFS= read -r pattern_line; do
+      [[ -z "$pattern_line" ]] && continue
+      if [[ -z "$joined" ]]; then
+        joined="$pattern_line"
+      else
+        joined="$joined|$pattern_line"
+      fi
+    done <<< "$recipe_error_patterns"
+    error_patterns_raw="${error_patterns_raw:+${error_patterns_raw}|}$joined"
+  fi
+
   local broadcast_template=false
   if [[ "$prompt" == *"{{"* && "$prompt" == *"}}"* ]]; then
     broadcast_template=true
@@ -447,7 +469,11 @@ recipe_run() {
 
   if [[ "$metrics" == "true" ]]; then
     source "$script_dir/commands/wait.sh"
-    cmd_wait
+    if [[ -n "$error_patterns_raw" ]]; then
+      WIZARD_ERROR_PATTERNS="$error_patterns_raw" cmd_wait
+    else
+      cmd_wait
+    fi
     source "$script_dir/commands/capture.sh"
     cmd_capture --json >/dev/null 2>&1 || true
 
@@ -487,6 +513,15 @@ recipe_get_value() {
   raw="${raw#\'}" ; raw="${raw%\'}"
   raw="${raw//\'\'/\'}"
   echo "$raw"
+}
+
+recipe_get_list() {
+  local key=$1
+  local file=$2
+
+  local lines
+  lines=$(sed -n "/^${key}:/,/^[a-z]/p" "$file" | tail -n +2 | grep -v '^[a-z]' | sed 's/^  - //')
+  echo "$lines"
 }
 
 

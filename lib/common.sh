@@ -18,6 +18,7 @@ RECIPES_DIR="${WIZARD_RECIPES_DIR:-$HOME/.config/tmux-wizard/recipes}"
 CONFIG_DIR="${HOME}/.config/tmux-wizard"
 MESSAGE_BUS_DIR="${CONFIG_DIR}/message-bus"
 METRICS_FILE="${CONFIG_DIR}/metrics.json"
+ESCALATIONS_DIR="${CONFIG_DIR}/escalations"
 SESSION_PREFIX="wizard"
 WIZARD_EVENTS_FILE="$CONFIG_DIR/events.jsonl"
 WIZARD_EVENTS_ENABLED="${WIZARD_EVENTS_ENABLED:-true}"
@@ -46,6 +47,10 @@ source "$SCRIPT_DIR/lib/providers/base.sh"
 # Metrics helpers
 # shellcheck source=lib/metrics.sh
 source "$SCRIPT_DIR/lib/metrics.sh"
+
+# Escalations helpers
+# shellcheck source=lib/escalations.sh
+source "$SCRIPT_DIR/lib/escalations.sh"
 
 # Backward-compat alias used by wizard main for aggregate command
 check_claude() { provider_claude_check; }
