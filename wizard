@@ -188,6 +188,7 @@ main() {
 
   # Check dependencies
   check_tmux
+  check_jq
 
   # Dispatch to command
   case $cmd in

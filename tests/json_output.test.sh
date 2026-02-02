@@ -3,9 +3,6 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
 TMP_DIR="$(mktemp -d)"
-BIN_DIR="$TMP_DIR/bin"
-
-mkdir -p "$BIN_DIR"
 
 # shellcheck source=lib/common.sh
 source "$ROOT_DIR/lib/common.sh"
@@ -16,10 +13,7 @@ OUTPUT=$'Line one\nHe said "hello"\twith tab\rand backslash \\\\ ok'
 DIR_PATH="$TMP_DIR/dir with spaces"
 STATUS="success"
 
-ORIG_PATH="$PATH"
-PATH="$BIN_DIR"
 JSON_OUTPUT=$(build_json_object "$DIR_PATH" "$STATUS" "$OUTPUT")
-PATH="$ORIG_PATH"
 
 PARSED_OUTPUT=$(
   JSON_INPUT="$JSON_OUTPUT" /usr/bin/python3 - <<'PY'

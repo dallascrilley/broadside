@@ -96,36 +96,10 @@ cmd_events() {
     return 0
   fi
 
-  _filter_since() {
-    local since_ts="$1"
-    awk -v since="$since_ts" '
-      match($0, /"timestamp":"[^"]*"/) {
-        ts=substr($0, RSTART+13, RLENGTH-14)
-        if (ts >= since) print $0
-      }
-    '
-  }
-
   local lines
-  if command -v jq &>/dev/null; then
-    lines=$(jq -c --arg t "$filter_type" --arg s "$since" \
-      'select(( $t == "" or .type == $t) and ($s == "" or .timestamp >= $s))' \
-      "$WIZARD_EVENTS_FILE" | tail -n "$tail_count")
-  else
-    if [[ -n "$filter_type" ]]; then
-      if [[ -n "$since" ]]; then
-        lines=$(grep "\"type\":\"${filter_type}\"" "$WIZARD_EVENTS_FILE" | _filter_since "$since" | tail -n "$tail_count")
-      else
-        lines=$(grep "\"type\":\"${filter_type}\"" "$WIZARD_EVENTS_FILE" | tail -n "$tail_count")
-      fi
-    else
-      if [[ -n "$since" ]]; then
-        lines=$(cat "$WIZARD_EVENTS_FILE" | _filter_since "$since" | tail -n "$tail_count")
-      else
-        lines=$(tail -n "$tail_count" "$WIZARD_EVENTS_FILE")
-      fi
-    fi
-  fi
+  lines=$(jq -c --arg t "$filter_type" --arg s "$since" \
+    'select(( $t == "" or .type == $t) and ($s == "" or .timestamp >= $s))' \
+    "$WIZARD_EVENTS_FILE" | tail -n "$tail_count")
 
   if [[ -z "$lines" ]]; then
     log_info "No matching events"
@@ -139,20 +113,12 @@ cmd_events() {
     # Human-readable format
     while IFS= read -r line; do
       [[ -z "$line" ]] && continue
-      if command -v jq &>/dev/null; then
-        local ts type session data_str
-        ts=$(echo "$line" | jq -r '.timestamp // ""')
-        type=$(echo "$line" | jq -r '.type // ""')
-        session=$(echo "$line" | jq -r '.session // ""')
-        data_str=$(echo "$line" | jq -r '.data // {} | to_entries | map("\(.key)=\(.value)") | join(" ")')
-        echo -e "${DIM}${ts}${NC}  ${CYAN}${type}${NC}  ${DIM}${session}${NC}  ${data_str}"
-      else
-        # Fallback: just print the line with some color
-        local ts type
-        ts=$(echo "$line" | grep -o '"timestamp":"[^"]*"' | cut -d'"' -f4)
-        type=$(echo "$line" | grep -o '"type":"[^"]*"' | cut -d'"' -f4)
-        echo -e "${DIM}${ts}${NC}  ${CYAN}${type}${NC}  ${line}"
-      fi
+      local ts type session data_str
+      ts=$(echo "$line" | jq -r '.timestamp // ""')
+      type=$(echo "$line" | jq -r '.type // ""')
+      session=$(echo "$line" | jq -r '.session // ""')
+      data_str=$(echo "$line" | jq -r '.data // {} | to_entries | map("\(.key)=\(.value)") | join(" ")')
+      echo -e "${DIM}${ts}${NC}  ${CYAN}${type}${NC}  ${DIM}${session}${NC}  ${data_str}"
     done <<< "$lines"
   fi
 }
