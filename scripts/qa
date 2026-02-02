@@ -44,16 +44,13 @@ fail() {
 # --- Gate 1: Shellcheck ---
 gate "shellcheck" "Linting shell scripts"
 
-SHELLCHECK_TARGETS=(
-  "$SCRIPT_DIR/wizard"
-  "$SCRIPT_DIR/lib/common.sh"
-)
-for f in "$SCRIPT_DIR"/commands/*.sh; do
+SHELLCHECK_TARGETS=("$SCRIPT_DIR/wizard")
+for f in "$SCRIPT_DIR"/lib/*.sh "$SCRIPT_DIR"/lib/providers/*.sh "$SCRIPT_DIR"/commands/*.sh; do
   [[ -f "$f" ]] && SHELLCHECK_TARGETS+=("$f")
 done
 
 if command -v shellcheck &>/dev/null; then
-  shellcheck_flags=(-s bash)
+  shellcheck_flags=(-x -s bash)
   if [[ "$STRICT" == "1" ]]; then
     shellcheck_flags+=(-S warning)
   fi
