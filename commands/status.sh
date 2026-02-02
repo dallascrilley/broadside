@@ -25,34 +25,7 @@ ${BOLD}STATUS INDICATORS${NC}
 EOF
 }
 
-# detect_pane_status is defined in lib/common.sh
-
-# Get last meaningful output from pane based on status
-get_last_output() {
-  local pane_id=$1
-  local status=$2
-  local max_width=${3:-40}
-
-  local buffer
-  buffer=$(tmux capture-pane -t "$pane_id" -p -S -15 2>/dev/null)
-
-  local output=""
-
-  if [[ "$status" == "busy" ]]; then
-    # When busy: show last non-empty line (what's happening now)
-    output=$(echo "$buffer" | grep -v '^[[:space:]]*$' | tail -1)
-  else
-    # When idle/exited: skip prompts, find last meaningful output
-    output=$(echo "$buffer" | grep -vE '^[[:space:]]*$|^>|^\$|^claude>|Human:|You:' | tail -1)
-  fi
-
-  # Truncate with ellipsis if needed
-  if [[ ${#output} -gt $max_width ]]; then
-    output="${output:0:$((max_width-3))}..."
-  fi
-
-  echo "$output"
-}
+# detect_pane_status and get_last_output are defined in lib/common.sh
 
 cmd_status() {
   local watch=false

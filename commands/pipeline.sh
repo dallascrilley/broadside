@@ -272,6 +272,10 @@ cmd_pipeline() {
     fi
   fi
 
+  # Capture pane count before session may be killed
+  local pane_count
+  pane_count=$(tmux list-panes -t "$session" -F '#{pane_id}' 2>/dev/null | wc -l | tr -d ' ')
+
   # Step 6: Kill session (unless --keep-session)
   if [[ "$keep_session" != "true" ]]; then
     _pipeline_step "Cleaning up session..."
@@ -282,8 +286,6 @@ cmd_pipeline() {
 
   # Run completion callback if specified
   if [[ -n "$on_complete" ]]; then
-    local pane_count
-    pane_count=$(tmux list-panes -t "$session" -F '#{pane_id}' 2>/dev/null | wc -l | tr -d ' ')
     run_callback "$on_complete" "${session:-}" "$pane_count" "0"
   fi
 

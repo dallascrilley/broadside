@@ -1,0 +1,127 @@
+1770005913.446187 client started (86245): version 3.6a, socket /private/tmp/tmux-501/default, protocol 8
+1770005913.446221 on Darwin 25.3.0 Darwin Kernel Version 25.3.0: Thu Jan 22 21:55:23 PST 2026; root:xnu-12377.80.0.501.1~2/RELEASE_ARM64_T6020
+1770005913.446226 using libevent 2.1.12-stable select
+1770005913.446232 using utf8proc 2.11.3
+1770005913.446236 using ncurses 6.5 20240427
+1770005913.446244 flags are 0x10000
+1770005913.446247 socket is /private/tmp/tmux-501/default
+1770005913.446254 trying connect
+1770005913.446281 add peer 0x100ff7470: 6 (0x0)
+1770005913.446360 sending message 111 to peer 0x100ff7470 (8 bytes)
+1770005913.446369 sending message 111 to peer 0x100ff7470 (8 bytes)
+1770005913.446373 sending message 101 to peer 0x100ff7470 (14 bytes)
+1770005913.446386 sending message 109 to peer 0x100ff7470 (4 bytes)
+1770005913.446392 sending message 102 to peer 0x100ff7470 (1 bytes)
+1770005913.446398 sending message 108 to peer 0x100ff7470 (38 bytes)
+1770005913.446402 sending message 104 to peer 0x100ff7470 (0 bytes)
+1770005913.446405 sending message 110 to peer 0x100ff7470 (0 bytes)
+1770005913.446410 sending message 107 to peer 0x100ff7470 (4 bytes)
+1770005913.446414 sending message 105 to peer 0x100ff7470 (30 bytes)
+1770005913.446419 sending message 105 to peer 0x100ff7470 (238 bytes)
+1770005913.446423 sending message 105 to peer 0x100ff7470 (135 bytes)
+1770005913.446426 sending message 105 to peer 0x100ff7470 (37 bytes)
+1770005913.446430 sending message 105 to peer 0x100ff7470 (77 bytes)
+1770005913.446433 sending message 105 to peer 0x100ff7470 (18 bytes)
+1770005913.446436 sending message 105 to peer 0x100ff7470 (27 bytes)
+1770005913.446441 sending message 105 to peer 0x100ff7470 (19 bytes)
+1770005913.446444 sending message 105 to peer 0x100ff7470 (26 bytes)
+1770005913.446448 sending message 105 to peer 0x100ff7470 (28 bytes)
+1770005913.446451 sending message 105 to peer 0x100ff7470 (15 bytes)
+1770005913.446454 sending message 105 to peer 0x100ff7470 (14 bytes)
+1770005913.446457 sending message 105 to peer 0x100ff7470 (45 bytes)
+1770005913.446461 sending message 105 to peer 0x100ff7470 (57 bytes)
+1770005913.446466 sending message 105 to peer 0x100ff7470 (26 bytes)
+1770005913.446469 sending message 105 to peer 0x100ff7470 (39 bytes)
+1770005913.446472 sending message 105 to peer 0x100ff7470 (20 bytes)
+1770005913.446476 sending message 105 to peer 0x100ff7470 (10 bytes)
+1770005913.446479 sending message 105 to peer 0x100ff7470 (60 bytes)
+1770005913.446486 sending message 105 to peer 0x100ff7470 (19 bytes)
+1770005913.446489 sending message 105 to peer 0x100ff7470 (35 bytes)
+1770005913.446492 sending message 105 to peer 0x100ff7470 (44 bytes)
+1770005913.446496 sending message 105 to peer 0x100ff7470 (16 bytes)
+1770005913.446500 sending message 105 to peer 0x100ff7470 (40 bytes)
+1770005913.446502 sending message 105 to peer 0x100ff7470 (18 bytes)
+1770005913.446506 sending message 105 to peer 0x100ff7470 (19 bytes)
+1770005913.446509 sending message 105 to peer 0x100ff7470 (34 bytes)
+1770005913.446512 sending message 105 to peer 0x100ff7470 (47 bytes)
+1770005913.446515 sending message 105 to peer 0x100ff7470 (22 bytes)
+1770005913.446520 sending message 105 to peer 0x100ff7470 (35 bytes)
+1770005913.446524 sending message 105 to peer 0x100ff7470 (66 bytes)
+1770005913.446527 sending message 105 to peer 0x100ff7470 (34 bytes)
+1770005913.446530 sending message 105 to peer 0x100ff7470 (23 bytes)
+1770005913.446537 sending message 105 to peer 0x100ff7470 (40 bytes)
+1770005913.446540 sending message 105 to peer 0x100ff7470 (44 bytes)
+1770005913.446543 sending message 105 to peer 0x100ff7470 (11 bytes)
+1770005913.446546 sending message 105 to peer 0x100ff7470 (43 bytes)
+1770005913.446550 sending message 105 to peer 0x100ff7470 (888 bytes)
+1770005913.446553 sending message 105 to peer 0x100ff7470 (32 bytes)
+1770005913.446557 sending message 105 to peer 0x100ff7470 (1722 bytes)
+1770005913.446560 sending message 105 to peer 0x100ff7470 (86 bytes)
+1770005913.446563 sending message 105 to peer 0x100ff7470 (18 bytes)
+1770005913.446566 sending message 105 to peer 0x100ff7470 (43 bytes)
+1770005913.446574 sending message 105 to peer 0x100ff7470 (20 bytes)
+1770005913.446577 sending message 105 to peer 0x100ff7470 (20 bytes)
+1770005913.446579 sending message 105 to peer 0x100ff7470 (42 bytes)
+1770005913.446581 sending message 105 to peer 0x100ff7470 (26 bytes)
+1770005913.446584 sending message 105 to peer 0x100ff7470 (56 bytes)
+1770005913.446586 sending message 105 to peer 0x100ff7470 (16 bytes)
+1770005913.446588 sending message 105 to peer 0x100ff7470 (17 bytes)
+1770005913.446590 sending message 105 to peer 0x100ff7470 (33 bytes)
+1770005913.446593 sending message 105 to peer 0x100ff7470 (22 bytes)
+1770005913.446595 sending message 105 to peer 0x100ff7470 (13 bytes)
+1770005913.446597 sending message 105 to peer 0x100ff7470 (33 bytes)
+1770005913.446600 sending message 105 to peer 0x100ff7470 (14 bytes)
+1770005913.446602 sending message 105 to peer 0x100ff7470 (30 bytes)
+1770005913.446604 sending message 105 to peer 0x100ff7470 (14 bytes)
+1770005913.446607 sending message 105 to peer 0x100ff7470 (76 bytes)
+1770005913.446609 sending message 105 to peer 0x100ff7470 (28 bytes)
+1770005913.446611 sending message 105 to peer 0x100ff7470 (24 bytes)
+1770005913.446613 sending message 105 to peer 0x100ff7470 (37 bytes)
+1770005913.446616 sending message 105 to peer 0x100ff7470 (19 bytes)
+1770005913.446618 sending message 105 to peer 0x100ff7470 (73 bytes)
+1770005913.446620 sending message 105 to peer 0x100ff7470 (8 bytes)
+1770005913.446622 sending message 105 to peer 0x100ff7470 (15 bytes)
+1770005913.446625 sending message 105 to peer 0x100ff7470 (26 bytes)
+1770005913.446627 sending message 105 to peer 0x100ff7470 (40 bytes)
+1770005913.446630 sending message 105 to peer 0x100ff7470 (1427 bytes)
+1770005913.446632 sending message 105 to peer 0x100ff7470 (31 bytes)
+1770005913.446634 sending message 105 to peer 0x100ff7470 (15 bytes)
+1770005913.446636 sending message 105 to peer 0x100ff7470 (24 bytes)
+1770005913.446639 sending message 105 to peer 0x100ff7470 (61 bytes)
+1770005913.446641 sending message 105 to peer 0x100ff7470 (22 bytes)
+1770005913.446644 sending message 105 to peer 0x100ff7470 (11 bytes)
+1770005913.446646 sending message 105 to peer 0x100ff7470 (118 bytes)
+1770005913.446648 sending message 105 to peer 0x100ff7470 (16 bytes)
+1770005913.446651 sending message 105 to peer 0x100ff7470 (61 bytes)
+1770005913.446653 sending message 105 to peer 0x100ff7470 (27 bytes)
+1770005913.446656 sending message 105 to peer 0x100ff7470 (38 bytes)
+1770005913.446658 sending message 105 to peer 0x100ff7470 (20 bytes)
+1770005913.446660 sending message 105 to peer 0x100ff7470 (13 bytes)
+1770005913.446662 sending message 105 to peer 0x100ff7470 (15 bytes)
+1770005913.446665 sending message 105 to peer 0x100ff7470 (251 bytes)
+1770005913.446667 sending message 105 to peer 0x100ff7470 (19 bytes)
+1770005913.446669 sending message 105 to peer 0x100ff7470 (50 bytes)
+1770005913.446672 sending message 105 to peer 0x100ff7470 (18 bytes)
+1770005913.446674 sending message 105 to peer 0x100ff7470 (21 bytes)
+1770005913.446676 sending message 105 to peer 0x100ff7470 (13 bytes)
+1770005913.446679 sending message 105 to peer 0x100ff7470 (51 bytes)
+1770005913.446681 sending message 105 to peer 0x100ff7470 (20 bytes)
+1770005913.446683 sending message 106 to peer 0x100ff7470 (0 bytes)
+1770005913.447040 cmd_pack_argv: argv[0]=list-sessions
+1770005913.447046 cmd_pack_argv: argv[1]=-F
+1770005913.447050 cmd_pack_argv: argv[2]=#{session_name}
+1770005913.447059 sending message 200 to peer 0x100ff7470 (37 bytes)
+1770005913.447068 client loop enter
+1770005913.448255 peer 0x100ff7470 message 303
+1770005913.448265 open write file 1 -
+1770005913.448277 sending message 305 to peer 0x100ff7470 (8 bytes)
+1770005913.448283 peer 0x100ff7470 message 304
+1770005913.448286 write 4 to file 1
+1770005913.448290 peer 0x100ff7470 message 304
+1770005913.448294 write 11 to file 1
+1770005913.448298 peer 0x100ff7470 message 304
+1770005913.448301 write 12 to file 1
+1770005913.448305 peer 0x100ff7470 message 203
+1770005913.448309 file 1 27 bytes left
+1770005913.448339 write check file 1
+1770005913.448344 client loop exit

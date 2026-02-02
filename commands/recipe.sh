@@ -156,15 +156,20 @@ recipe_create() {
   # Write the recipe file
   local recipe_file="$RECIPES_DIR/${name}.yaml"
 
+  # Escape values for safe YAML (single-quote wrapping, escape embedded single quotes)
+  local yaml_desc="${description//\'/\'\'}"
+  local yaml_pattern="${pattern//\'/\'\'}"
+  local yaml_dir="${directory//\'/\'\'}"
+
   cat > "$recipe_file" <<EOF
 # Wizard Recipe: $name
 # Created: $(date -Iseconds)
 
 name: $name
-description: "$description"
+description: '${yaml_desc}'
 model: $model
-directory: $directory
-pattern: "$pattern"
+directory: '${yaml_dir}'
+pattern: '${yaml_pattern}'
 prompt: |
 EOF
 
@@ -414,7 +419,13 @@ recipe_run() {
 recipe_get_value() {
   local key=$1
   local file=$2
-  grep -m 1 "^${key}:" "$file" 2>/dev/null | sed "s/^${key}: *//" | sed 's/^"//;s/"$//' || true
+  local raw
+  raw=$(grep -m 1 "^${key}:" "$file" 2>/dev/null | sed "s/^${key}: *//" || true)
+  # Strip surrounding quotes (single or double) and unescape YAML single-quote pairs
+  raw="${raw#\"}" ; raw="${raw%\"}"
+  raw="${raw#\'}" ; raw="${raw%\'}"
+  raw="${raw//\'\'/\'}"
+  echo "$raw"
 }
 
 recipe_prepend_worktree_prompt() {
