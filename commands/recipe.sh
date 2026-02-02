@@ -29,6 +29,12 @@ ${BOLD}EXAMPLES${NC}
 ${BOLD}RECIPE FILE${NC}
   Recipes are stored in: ~/.config/tmux-wizard/recipes/
   Format: YAML for easy editing
+
+${BOLD}TEMPLATE VARIABLES${NC}
+  {{GIT_BRANCH}}       Current git branch in recipe directory
+  {{DATE}}             Current date (YYYY-MM-DD)
+  {{REPO_NAME}}        Repository name (git root basename)
+  {{PANE_INDEX}}       Pane index (0-based, when broadcast with templates)
 EOF
 }
 
@@ -342,6 +348,11 @@ recipe_run() {
     [[ -n "$items_raw" ]] || die 2 "Items required. Use --items \"pr:123,issue:456\"."
   fi
 
+  # Expand recipe-level template variables
+  if [[ -n "$prompt" ]]; then
+    prompt=$(expand_recipe_template "$prompt" "$directory")
+  fi
+
   # Show what we're about to do
   echo -e "${BOLD}Recipe:${NC} $name"
   echo -e "  ${DIM}Directory:${NC} $directory"
@@ -380,6 +391,14 @@ recipe_run() {
     directory="$run_dir"
     pattern="*"
     prompt=$(recipe_prepend_worktree_prompt "$prompt")
+    if [[ -n "$prompt" ]]; then
+      prompt=$(expand_recipe_template "$prompt" "$directory")
+    fi
+  fi
+
+  local broadcast_template=false
+  if [[ "$prompt" == *"{{"* && "$prompt" == *"}}"* ]]; then
+    broadcast_template=true
   fi
 
   # Build launch command
@@ -409,7 +428,11 @@ recipe_run() {
     log_info "Broadcasting prompt..."
     sleep 2  # Give panes time to initialize
     source "$script_dir/commands/broadcast.sh"
-    echo "$prompt" | cmd_broadcast --yes
+    if [[ "$broadcast_template" == "true" ]]; then
+      echo "$prompt" | cmd_broadcast --yes --template
+    else
+      echo "$prompt" | cmd_broadcast --yes
+    fi
   fi
 
   # Attach to session
