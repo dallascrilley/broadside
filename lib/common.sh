@@ -207,7 +207,7 @@ expand_pattern() {
   local base_dir=$1
   local pattern=$2
 
-  if [[ -z "$pattern" ]]; then
+  if [[ -z "$pattern" || "$pattern" == "*" ]]; then
     # Default: immediate subdirectories (mindepth 1 excludes base dir)
     find "$base_dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | sort
   else
