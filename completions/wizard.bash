@@ -48,12 +48,12 @@ _wizard() {
       return
       ;;
     recipe)
-      local recipe_subcmds="create save run list show delete"
+      local recipe_subcmds="create save run compose list show delete"
       # Check if a recipe subcommand is already present
       local recipe_sub=""
       for ((i = i + 1; i < cword; i++)); do
         case "${words[i]}" in
-          create|save|run|list|show|delete) recipe_sub="${words[i]}"; break ;;
+          create|save|run|compose|list|show|delete) recipe_sub="${words[i]}"; break ;;
         esac
       done
       if [[ -z "$recipe_sub" ]]; then

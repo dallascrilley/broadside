@@ -15,6 +15,7 @@ ${BOLD}SUBCOMMANDS${NC}
   create               Interactively create a new recipe
   save <name>          Save current session config as recipe
   run <name>           Run a saved recipe
+  compose <a> <b>      Run recipes sequentially (optionally save)
   list                 List available recipes
   show <name>          Show recipe details
   delete <name>        Delete a recipe
@@ -25,6 +26,7 @@ ${BOLD}EXAMPLES${NC}
   wizard recipe run readme-check      # Run saved recipe
   wizard recipe show readme-check     # Show recipe details
   wizard recipe run pr-issue-worktrees --items "pr:123,issue:456"
+  wizard recipe compose readme-check dep-audit --name nightly
 
 ${BOLD}RECIPE FILE${NC}
   Recipes are stored in: ~/.config/tmux-wizard/recipes/
@@ -58,6 +60,9 @@ cmd_recipe() {
       ;;
     run)
       recipe_run "$@"
+      ;;
+    compose)
+      recipe_compose "$@"
       ;;
     list)
       recipe_list "$@"
@@ -281,6 +286,7 @@ recipe_run() {
   local worktrees_enabled=false
   local metrics=false
   local error_patterns_raw=""
+  local attach=true
 
   while [[ $# -gt 0 ]]; do
     case $1 in
@@ -314,6 +320,10 @@ recipe_run() {
         ;;
       --metrics)
         metrics=true
+        shift
+        ;;
+      --no-attach)
+        attach=false
         shift
         ;;
       --error-pattern)
@@ -496,11 +506,13 @@ recipe_run() {
     metrics_record_recipe_run "$name" "$metrics_start_ts" "$metrics_end_ts" "$duration" "$success"
   fi
 
-  # Attach to session
-  local session
-  session=$(get_wizard_session)
-  log_info "Attaching to session..."
-  tmux_attach_or_switch "$session"
+  if [[ "$attach" == "true" ]]; then
+    # Attach to session
+    local session
+    session=$(get_wizard_session)
+    log_info "Attaching to session..."
+    tmux_attach_or_switch "$session"
+  fi
 }
 
 recipe_get_value() {
@@ -522,6 +534,127 @@ recipe_get_list() {
   local lines
   lines=$(sed -n "/^${key}:/,/^[a-z]/p" "$file" | tail -n +2 | grep -v '^[a-z]' | sed 's/^  - //')
   echo "$lines"
+}
+
+recipe_compose() {
+  local yes=false
+  local save_name=""
+  local new_session=false
+  local on_error="abort"
+  local stages=()
+
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      -y|--yes)
+        yes=true
+        shift
+        ;;
+      --name)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        save_name="$2"
+        shift 2
+        ;;
+      --new-session)
+        new_session=true
+        shift
+        ;;
+      --on-error)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        on_error="$2"
+        shift 2
+        ;;
+      -h|--help)
+        echo "Usage: wizard recipe compose <a> <b> ... [--name composed] [--new-session] [--on-error abort|continue]"
+        exit 0
+        ;;
+      *)
+        stages+=("$1")
+        shift
+        ;;
+    esac
+  done
+
+  if [[ ${#stages[@]} -lt 2 ]]; then
+    die 2 "Provide at least two recipe names to compose."
+  fi
+
+  if [[ "$on_error" != "abort" && "$on_error" != "continue" ]]; then
+    die 2 "Invalid --on-error value: $on_error (use abort|continue)."
+  fi
+
+  local stage
+  for stage in "${stages[@]}"; do
+    [[ -f "$RECIPES_DIR/${stage}.yaml" ]] || die 1 "Recipe not found: $stage"
+  done
+
+  if [[ -n "$save_name" ]]; then
+    local out_file="$RECIPES_DIR/${save_name}.yaml"
+    cat > "$out_file" <<EOF
+name: $save_name
+description: ""
+stages:
+EOF
+    for stage in "${stages[@]}"; do
+      echo "  - $stage" >> "$out_file"
+    done
+    echo "on_error: $on_error" >> "$out_file"
+    echo "new_session: $new_session" >> "$out_file"
+    log_success "Saved composed recipe: $save_name"
+  fi
+
+  local first_recipe="${stages[0]}"
+  local first_file="$RECIPES_DIR/${first_recipe}.yaml"
+  local base_dir
+  base_dir=$(recipe_get_value "directory" "$first_file")
+  local base_pattern
+  base_pattern=$(recipe_get_value "pattern" "$first_file")
+  local base_model
+  base_model=$(recipe_get_value "model" "$first_file")
+
+  if [[ "$yes" != "true" ]] && [[ -t 0 ]]; then
+    read -rp "Run composed recipes? [y/N] " confirm
+    if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+      log_info "Cancelled"
+      exit 0
+    fi
+  fi
+
+  local idx=0
+  for stage in "${stages[@]}"; do
+    idx=$((idx + 1))
+    if [[ "$new_session" == "true" || $idx -eq 1 ]]; then
+      recipe_run --yes --no-attach "$stage"
+    else
+      local stage_file="$RECIPES_DIR/${stage}.yaml"
+      local stage_dir stage_pattern stage_model stage_prompt
+      stage_dir=$(recipe_get_value "directory" "$stage_file")
+      stage_pattern=$(recipe_get_value "pattern" "$stage_file")
+      stage_model=$(recipe_get_value "model" "$stage_file")
+      stage_prompt=$(sed -n '/^prompt:/,/^[a-z]/p' "$stage_file" | tail -n +2 | grep -v '^[a-z]' | sed 's/^  //')
+
+      if [[ "${stage_dir:-.}" != "${base_dir:-.}" || "${stage_pattern:-}" != "${base_pattern:-}" || "${stage_model:-}" != "${base_model:-}" ]]; then
+        die 2 "Stage '$stage' differs from first recipe. Use --new-session for mixed stages."
+      fi
+
+      if [[ -n "$stage_prompt" ]]; then
+        stage_prompt=$(expand_recipe_template "$stage_prompt" "${base_dir:-.}")
+        source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)/commands/broadcast.sh"
+        echo "$stage_prompt" | cmd_broadcast --yes --template
+      fi
+
+      source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)/commands/wait.sh"
+      if ! cmd_wait; then
+        if [[ "$on_error" == "abort" ]]; then
+          die 1 "Stage '$stage' failed during wait."
+        fi
+      fi
+    fi
+  done
+
+  local session
+  session=$(get_wizard_session)
+  log_info "Attaching to session..."
+  tmux_attach_or_switch "$session"
 }
 
 
