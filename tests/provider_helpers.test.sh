@@ -34,3 +34,5 @@ assert_ok validate_model_for_provider codex gpt-4.1
 
 assert_eq "claude --dangerously-skip-permissions --model haiku" "$(build_provider_command claude haiku)"
 assert_eq "codex --model gpt-4.1" "$(build_provider_command codex gpt-4.1)"
+assert_eq "gemini --yolo --model gemini-2.0-flash" "$(build_provider_command gemini gemini-2.0-flash)"
+assert_eq "opencode --model o4-mini" "$(build_provider_command opencode o4-mini)"

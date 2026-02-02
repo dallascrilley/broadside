@@ -20,7 +20,7 @@ _wizard() {
 
   case "$subcmd" in
     launch)
-      COMPREPLY=($(compgen -W "--pattern --model --codex --gemini --opencode --panes-only --no-agents --max --no-sync --no-attach --filter-has-file --filter-branch --changed --changed-uncommitted --depth --dry-run --help" -- "$cur"))
+      COMPREPLY=($(compgen -W "--pattern --model --codex --gemini --opencode --panes-only --no-agents --max --no-sync --no-attach --filter-has-file --filter-branch --changed --changed-uncommitted --depth --interactive --dry-run --help" -- "$cur"))
       return
       ;;
     broadcast)

@@ -58,6 +58,7 @@ _wizard() {
             '--changed=[Only dirs with changes vs base branch]:branch:' \
             '--changed-uncommitted[Only dirs with uncommitted changes]' \
             '--depth[Directory depth for --changed mapping]:depth:' \
+            '(-i --interactive)'{-i,--interactive}'[Select directories via TUI checklist]' \
             '--dry-run[Preview without executing]' \
             '(-h --help)'{-h,--help}'[Show help]' \
             '1:directory:_directories'

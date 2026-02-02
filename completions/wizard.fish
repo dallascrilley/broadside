@@ -48,6 +48,7 @@ complete -c wizard -n '__fish_seen_subcommand_from launch' -l filter-branch -d '
 complete -c wizard -n '__fish_seen_subcommand_from launch' -l changed -d 'Only dirs with changes vs base branch' -r
 complete -c wizard -n '__fish_seen_subcommand_from launch' -l changed-uncommitted -d 'Only dirs with uncommitted changes'
 complete -c wizard -n '__fish_seen_subcommand_from launch' -l depth -d 'Directory depth for --changed mapping' -r
+complete -c wizard -n '__fish_seen_subcommand_from launch' -s i -l interactive -d 'Select directories via TUI checklist'
 complete -c wizard -n '__fish_seen_subcommand_from launch' -l dry-run -d 'Preview without executing'
 complete -c wizard -n '__fish_seen_subcommand_from launch' -s h -l help -d 'Show help'
 
