@@ -30,7 +30,7 @@ Everything runs in a plain tmux session you can attach to, so you watch the agen
 - **At least one AI CLI:**
   - [Claude CLI](https://claude.ai/download) — Anthropic's CLI (default)
   - [Codex CLI](https://github.com/openai/codex) — OpenAI's CLI
-  - [Gemini CLI](https://github.com/google/gemini-cli) — Google's CLI
+  - [Gemini CLI](https://github.com/google-gemini/gemini-cli) — Google's CLI
   - [OpenCode CLI](https://github.com/anomalyco/opencode) — OpenCode's CLI
 
 An AI CLI is needed to *run* agents (`launch`, and therefore `broadcast`,
