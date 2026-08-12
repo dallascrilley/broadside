@@ -91,7 +91,7 @@ _broadside() {
       return
       ;;
     report)
-      COMPREPLY=($(compgen -W "--output --no-open --help" -- "$cur"))
+      COMPREPLY=($(compgen -W "--input --output --no-open --help" -- "$cur"))
       return
       ;;
     test)

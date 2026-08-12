@@ -173,6 +173,7 @@ _broadside() {
           ;;
         report)
           _arguments \
+            '(-i --input)'{-i,--input}'[Saved capture directory]:directory:_files -/' \
             '(-o --output)'{-o,--output}'[Output file]:file:_files' \
             '--no-open[Do not open in browser]' \
             '(-h --help)'{-h,--help}'[Show help]'

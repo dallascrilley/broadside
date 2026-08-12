@@ -72,8 +72,10 @@ cmd_pipeline_status() {
     return 0
   fi
 
-  local session
-  session=$(echo "$status" | jq -r '.session // empty')
+  # A corrupt status file makes jq exit non-zero; under `set -e` that would end
+  # the command with no output at all. Treat it as "no status" instead.
+  local session=""
+  session=$(echo "$status" | jq -r '.session // empty' 2>/dev/null) || session=""
   if [[ -z "$session" ]]; then
     echo "No pipeline status found."
     return 0
@@ -87,7 +89,7 @@ cmd_pipeline_status() {
     echo -e "  ${DIM}Current:${NC} $current"
   fi
   echo -e "  ${DIM}Stages:${NC}"
-  echo "$status" | jq -r '.stages[]? | "    \(.index) - \(.name): \(.status) at \(.ended_at)"'
+  echo "$status" | jq -r '.stages[]? | "    \(.index) - \(.name): \(.status) at \(.ended_at)"' || true
   echo ""
 }
 
@@ -255,25 +257,88 @@ cmd_pipeline() {
     echo -e "\n${BOLD}[$step_num/$total_steps]${NC} $1" >&2
   }
 
+  # Third argument is the exit code to propagate. It defaults to 1 (general
+  # runtime error) but a step that failed for a documented reason must keep its
+  # own code - a missing provider CLI is exit 3 whether you hit it through
+  # `launch` or through `pipeline`.
   _pipeline_fail() {
-    emit_event_kv "pipeline.failed" "step" "$1" "error" "$2"
+    local step="$1"
+    local reason="$2"
+    local code="${3:-1}"
+    [[ "$code" -ne 0 ]] || code=1
+    emit_event_kv "pipeline.failed" "step" "$step" "error" "$reason"
     if [[ "$on_error" == "abort" ]]; then
-      die 1 "Pipeline failed at step: $1 ($2)"
+      die "$code" "Pipeline failed at step: $step ($reason)"
     else
-      log_warn "Step failed ($on_error mode): $1 ($2)"
+      log_warn "Step failed ($on_error mode): $step ($reason)"
     fi
+  }
+
+  # Preview steps 2..N. Called only from the --dry-run path, after step 1 has
+  # already printed the launch preview.
+  # shellcheck disable=SC2329
+  _pipeline_dry_run_preview() {
+    _pipeline_step "Broadcasting prompt..."
+    log_dry_run "Would broadcast to every pane in the session launch would create:"
+    local line
+    while IFS= read -r line; do
+      log_dry_run "    $line"
+    done <<< "$(printf '%s\n' "$prompt" | head -5)"
+    [[ "$(printf '%s\n' "$prompt" | wc -l | tr -d ' ')" -gt 5 ]] && log_dry_run "    ..."
+
+    _pipeline_step "Waiting for panes to become idle (timeout: ${timeout}s)..."
+    log_dry_run "Would wait up to ${timeout}s for every pane to go idle"
+
+    _pipeline_step "Capturing output..."
+    log_dry_run "Would capture pane output to ${output_dir:-./broadside-output/<timestamp>}"
+
+    if [[ -n "$aggregate_format" ]]; then
+      _pipeline_step "Aggregating results ($aggregate_format)..."
+      log_dry_run "Would aggregate the captured output as '$aggregate_format'"
+    fi
+
+    if [[ "$keep_session" != "true" ]]; then
+      _pipeline_step "Cleaning up session..."
+      log_dry_run "Would kill the session this pipeline created"
+    fi
+
+    if [[ -n "$on_complete" ]]; then
+      log_dry_run "Would run completion callback: $on_complete"
+    fi
+
+    emit_event_kv "pipeline.dry_run" "steps" "$step_num"
+    echo ""
+    log_warn "Preview only - nothing was executed. Re-run without --dry-run to start the pipeline."
   }
 
   # Step 1: Launch
   _pipeline_step "Launching panes..."
-  if ! _run_broadside launch "${launch_args[@]}" 2>&1; then
-    _pipeline_fail "launch" "Failed to create session"
-    return 1
+  local launch_status=0
+  _run_broadside launch "${launch_args[@]}" 2>&1 || launch_status=$?
+  if [[ $launch_status -ne 0 ]]; then
+    _pipeline_fail "launch" "Failed to create session" "$launch_status"
+    return "$launch_status"
   fi
 
-  local session
-  session=$(get_broadside_session)
-  [[ -n "$session" ]] || { _pipeline_fail "launch" "No session found after launch"; return 1; }
+  # --dry-run previewed the launch and deliberately created no session, so every
+  # later step would either die with "no session" or act on somebody else's
+  # pre-existing session. Preview the rest of the chain and stop here: nothing
+  # is broadcast, `wait` never blocks for --timeout seconds, and no session is
+  # touched.
+  if is_dry_run; then
+    _pipeline_dry_run_preview
+    return 0
+  fi
+
+  # get_broadside_session returns non-zero when no session exists. Under
+  # `set -e` a bare `session=$(...)` would kill the script here before the
+  # check below could report anything - no message, no pipeline.failed event,
+  # just exit 1. Guard the substitution so the failure stays visible.
+  local session=""
+  if ! session=$(get_broadside_session) || [[ -z "$session" ]]; then
+    _pipeline_fail "launch" "No session found after launch"
+    return 1
+  fi
 
   # Step 2: Broadcast
   _pipeline_step "Broadcasting prompt..."
@@ -302,9 +367,12 @@ cmd_pipeline() {
     _pipeline_fail "capture" "Failed to capture output"
   fi
 
-  # Resolve actual output dir (capture creates timestamped subdir)
+  # Resolve actual output dir (capture creates timestamped subdir).
+  # `find` on a missing ./broadside-output exits non-zero, and pipefail would
+  # make the whole substitution fail - under `set -e` that would kill the
+  # pipeline silently. An unresolved output dir is not fatal, so absorb it.
   if [[ -z "$output_dir" ]]; then
-    output_dir=$(find ./broadside-output -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r | head -1)
+    output_dir=$(find ./broadside-output -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r | head -1) || output_dir=""
   fi
 
   # Step 5: Aggregate (optional)
@@ -313,7 +381,10 @@ cmd_pipeline() {
     local agg_args=("--format" "$aggregate_format")
     [[ -n "$output_dir" ]] && agg_args+=("--input" "$output_dir")
     if [[ "$aggregate_format" == "summary" ]]; then
-      check_claude 2>/dev/null || {
+      # check_claude dies (exit 3) instead of returning, so it has to run in a
+      # subshell - otherwise the fallback below is unreachable and a machine
+      # without the Claude CLI loses the whole run at the last step.
+      ( check_claude ) >/dev/null 2>&1 || {
         log_warn "Claude CLI not available, falling back to concat"
         aggregate_format="concat"
         agg_args=("--format" "concat")
@@ -325,9 +396,12 @@ cmd_pipeline() {
     fi
   fi
 
-  # Capture pane count before session may be killed
+  # Capture pane count before session may be killed. tmux exits non-zero when
+  # the session is already gone; pipefail would turn that into a silent `set -e`
+  # abort right before the completion callback, so absorb it.
   local pane_count
-  pane_count=$(tmux list-panes -t "$session" -F '#{pane_id}' 2>/dev/null | wc -l | tr -d ' ')
+  pane_count=$(tmux list-panes -t "$session" -F '#{pane_id}' 2>/dev/null | wc -l | tr -d ' ') || pane_count=0
+  [[ -n "$pane_count" ]] || pane_count=0
 
   # Step 6: Kill session (unless --keep-session)
   if [[ "$keep_session" != "true" ]]; then
