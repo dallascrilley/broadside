@@ -26,6 +26,7 @@ Everything runs in a plain tmux session you can attach to, so you watch the agen
 ## Requirements
 
 - [tmux](https://github.com/tmux/tmux) — Terminal multiplexer
+- [jq](https://jqlang.github.io/jq/) — JSON processor (required; `install.sh` fails without it)
 - **At least one AI CLI:**
   - [Claude CLI](https://claude.ai/download) — Anthropic's CLI (default)
   - [Codex CLI](https://github.com/openai/codex) — OpenAI's CLI
@@ -51,6 +52,14 @@ cd broadside
 ```
 
 This installs `broadside` to `~/.local/bin/` and copies built-in recipes to `~/.config/broadside/recipes/`.
+
+Set `INSTALL_DIR` to install the `broadside` symlink somewhere else:
+
+```bash
+INSTALL_DIR=/usr/local/bin ./install.sh
+```
+
+`install.sh` warns if the chosen `INSTALL_DIR` is not on your `PATH`.
 
 ## Quick Start
 
@@ -91,11 +100,37 @@ See [QUICKSTART.md](QUICKSTART.md) for more examples.
 | `broadside pipeline`           | Run launch→broadcast→wait→capture→aggregate |
 | `broadside aggregate`          | Combine outputs into summary          |
 | `broadside report`             | Generate HTML diff report             |
+| `broadside test`               | Run test suites in parallel           |
+| `broadside metrics`            | Show metrics and history              |
+| `broadside inject`             | Send context to panes                 |
+| `broadside escalations`        | List/view escalated errors            |
+| `broadside msg`                | Publish/subscribe messages            |
 | `broadside cleanup`            | Remove merged worktrees and branches  |
 | `broadside events`             | View structured event log             |
+| `broadside completion <shell>` | Print shell completion script (bash/zsh/fish) |
 | `broadside kill`               | Kill broadside session                   |
 
 Run `broadside <command> --help` for detailed usage.
+
+Global flags (`--session`, `--dry-run`, `--no-color`, `--events-off`, `--on-complete`,
+`-v`, `-q`) must come **before** the subcommand; per-command flags come after it:
+
+```bash
+broadside --session my-run capture --json
+```
+
+### Exit codes
+
+- `0` — success
+- `1` — general runtime error (missing file, failed operation)
+- `2` — usage error (unknown command, unknown flag, missing flag value)
+- `3` — missing dependency (provider CLI, `gh`, `gum`/`fzf`)
+- `4` — no broadside session found (run `broadside launch` first)
+- `5` — timeout (`broadside wait`, `broadside test`)
+
+`broadside status` overloads its exit code in text mode: it exits `0` when every
+pane is idle and `1` when at least one pane is busy, which makes it usable in
+shell conditionals. With `--json` it always exits `0`.
 
 ## Features
 
@@ -111,7 +146,7 @@ broadside broadcast "Create README" --retries 3
 broadside capture --retries 3
 
 # Retry in pipeline
-broadside pipeline --retries 3
+broadside pipeline --prompt "Create README" --retries 3
 ```
 
 ### Workflow Callbacks
@@ -123,7 +158,7 @@ Execute commands when workflows complete:
 broadside wait --on-complete 'notify "All agents finished"'
 
 # Chain workflows
-broadside pipeline --on-complete 'broadside report --format html'
+broadside pipeline --prompt "Create README" --on-complete 'broadside report -o ./review.html'
 ```
 
 ### Event Logging
@@ -135,11 +170,31 @@ All broadside operations are logged to `~/.config/broadside/events.jsonl`:
 broadside events --tail 10
 
 # Filter by type
-broadside events --type command
+broadside events --type broadcast.sent
 
 # Watch live
 broadside events --follow
 ```
+
+**Event types:**
+
+| Type | Emitted when |
+| ---- | ------------ |
+| `session.created` | `launch` starts a session |
+| `session.resumed` | `resume` re-attaches to a session |
+| `session.killed` | `kill` tears a session down |
+| `session.stale_detected` | Recorded session metadata no longer matches tmux |
+| `broadcast.sent` | `broadcast` delivers a prompt to the panes |
+| `dispatch.sent` | `dispatch` delivers per-pane prompts |
+| `capture.completed` | `capture` finishes collecting pane output |
+| `aggregate.completed` | `aggregate` finishes building a summary |
+| `pane.all_idle` | `wait` observes every pane go idle |
+| `pane.operation.retry` | A pane operation is retried after failure |
+| `pane.operation.failed` | A pane operation fails after exhausting retries |
+| `pipeline.started` | `pipeline` begins |
+| `pipeline.completed` | `pipeline` finishes all steps |
+| `pipeline.failed` | A `pipeline` step fails |
+| `callback.executed` | An `--on-complete` callback runs |
 
 ## Recipes
 
@@ -257,6 +312,14 @@ broadside recipe run git-status
 ## Version
 
 Current version: **1.0.0**
+
+## Contributing
+
+Bug reports and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md)
+for the development setup and the quality gates (`QA_STRICT=1 ./scripts/qa`).
+
+To report a security issue, follow [SECURITY.md](SECURITY.md) instead of opening
+a public issue.
 
 ## License
 

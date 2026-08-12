@@ -167,7 +167,7 @@ main() {
         shift 2
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'broadside --help' for usage."
+        die 2 "Unknown global flag: $1. Global flags must precede the subcommand (broadside [global flags] <command> [command flags]). Run 'broadside --help' for usage."
         ;;
       *)
         break

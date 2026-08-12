@@ -130,10 +130,10 @@ cmd_aggregate() {
 
     # Output JSON array
     if [[ -n "$output_file" ]]; then
-      output_json_array json_items > "$output_file"
+      output_json_array "${json_items[@]}" > "$output_file"
       log_success "Saved to: $output_file"
     else
-      output_json_array json_items
+      output_json_array "${json_items[@]}"
     fi
     return
   fi

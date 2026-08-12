@@ -22,6 +22,13 @@ ${BOLD}STATUS INDICATORS${NC}
   ${GREEN}●${NC} idle     Pane is waiting for input
   ${YELLOW}●${NC} busy     Provider is processing
   ${RED}●${NC} exited   Process has exited
+
+${BOLD}EXIT CODES${NC}
+  0  All panes are idle (also the exit code whenever --json is used)
+  1  At least one pane is busy (text mode only)
+
+  This makes status usable in a conditional:
+    broadside status >/dev/null && echo "fleet is idle"
 EOF
 }
 

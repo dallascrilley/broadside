@@ -212,9 +212,15 @@ build_json_object() {
     '{"dir": $dir, "status": $status, "output": $output}'
 }
 
+# Bash 3.x compatible - no namerefs. Callers expand the array themselves:
+#   output_json_array "${json_items[@]}"
+# With zero items this emits an empty JSON array.
 output_json_array() {
-  local -n items=$1
-  printf '%s\n' "${items[@]}" | jq -s '.'
+  if [[ $# -eq 0 ]]; then
+    echo '[]'
+    return 0
+  fi
+  printf '%s\n' "$@" | jq -s '.'
 }
 
 # Pane status detection (shared by status, wait, broadcast)

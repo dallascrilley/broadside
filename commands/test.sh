@@ -74,10 +74,12 @@ _test_discover() {
   esac
 }
 
+# Bash 3.x compatible - no namerefs. Test IDs are passed as trailing args:
+#   _test_partition "$pane_count" "$run_dir" "${tests[@]}"
 _test_partition() {
-  local -n tests_ref=$1
-  local pane_count=$2
-  local run_dir=$3
+  local pane_count=$1
+  local run_dir=$2
+  shift 2
 
   local subset_files=()
   local i
@@ -88,7 +90,8 @@ _test_partition() {
   done
 
   local index=0
-  for test in "${tests_ref[@]}"; do
+  local test
+  for test in "$@"; do
     local bucket=$((index % pane_count))
     echo "$test" >> "${subset_files[$bucket]}"
     index=$((index + 1))
@@ -434,7 +437,7 @@ cmd_test_run() {
   echo "$runner" > "$run_dir/runner"
   echo "$run_dir" > "$CONFIG_DIR/last-test-run"
 
-  _test_partition tests "$pane_count" "$run_dir"
+  _test_partition "$pane_count" "$run_dir" "${tests[@]}"
 
   if [[ -z "$session_name" ]]; then
     local base
