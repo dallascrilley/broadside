@@ -172,7 +172,7 @@ cmd_capture() {
     fi
 
     if [[ "$json_output" == "true" ]]; then
-      output_json_array json_items
+      output_json_array "${json_items[@]}"
     elif [[ "$to_stdout" != "true" ]]; then
       log_success "Captured $count panes to $output_dir/"
     fi

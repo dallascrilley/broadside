@@ -322,4 +322,4 @@ gh pr update <number> --rebase
 ## Related
 
 - [pr-issue-worktrees recipe](../../recipes/pr-issue-worktrees.yaml)
-- [Batch 1 example plan](../plans/2026-01-15-batch1-parallel-features.md)
+- [Batch 1 example plan](../plans/completed/2026-01-15-batch1-parallel-features.md)
