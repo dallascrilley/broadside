@@ -99,7 +99,7 @@ existing tests do. `./scripts/qa` picks the file up automatically.
   `feat(launch): ...`, `fix(recipe): ...`, `docs: ...`, `chore: ...`,
   `refactor: ...`, `test: ...`.
 - Include the QA result in the PR description, and update `README.md` /
-  `CLAUDE.md` when you change a command, flag, or exit code.
+  `README.md` / `QUICKSTART.md` when you change a command, flag, or exit code.
 - CI must be green before merge.
 
 ## License
