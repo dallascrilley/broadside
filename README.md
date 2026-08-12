@@ -31,7 +31,7 @@ Everything runs in a plain tmux session you can attach to, so you watch the agen
   - [Claude CLI](https://claude.ai/download) — Anthropic's CLI (default)
   - [Codex CLI](https://github.com/openai/codex) — OpenAI's CLI
   - [Gemini CLI](https://github.com/google/gemini-cli) — Google's CLI
-  - [OpenCode CLI](https://github.com/opencode/cli) — OpenCode's CLI
+  - [OpenCode CLI](https://github.com/anomalyco/opencode) — OpenCode's CLI
 
 An AI CLI is needed to *run* agents (`launch`, and therefore `broadcast`,
 `dispatch`, `pipeline`, `recipe run`). Read-only commands work without one:
@@ -39,6 +39,12 @@ An AI CLI is needed to *run* agents (`launch`, and therefore `broadcast`,
 format except `--format summary`, which shells out to `claude`.
 `broadside <command> --help` always works, with or without any dependency
 installed.
+
+Needing no AI CLI is not the same as needing no session. `capture`, `status`
+and `report` read a live tmux session and exit `4` when none is running;
+`report -i <capture-dir>` renders the repositories recorded in a saved capture
+instead, so it works after the session is gone. `events`, `metrics` and
+`aggregate` never need a session.
 
 ## Providers
 
@@ -124,6 +130,15 @@ Global flags (`--session`, `--dry-run`, `--no-color`, `--events-off`, `--on-comp
 
 ```bash
 broadside --session my-run capture --json
+```
+
+`--dry-run` previews and executes nothing for `launch`, `recipe run` and
+`pipeline`: it never creates a tmux session, never sends a prompt to an
+existing one, and never blocks in `wait`. A missing provider CLI is reported as
+a warning during a preview rather than an error.
+
+```bash
+broadside --dry-run pipeline --prompt "Run tests"
 ```
 
 ### Exit codes

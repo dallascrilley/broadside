@@ -408,12 +408,36 @@ recipe_run() {
   fi
   echo ""
 
-  if [[ "$yes" != "true" ]] && [[ -t 0 ]]; then
+  # A preview executes nothing, so there is nothing to confirm.
+  if [[ "$yes" != "true" ]] && [[ -t 0 ]] && ! is_dry_run; then
     read -rp "Run this recipe? [y/N] " confirm
     if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
       log_info "Cancelled"
       exit 0
     fi
+  fi
+
+  # recipe_prepare_worktrees creates real git worktrees and branches, and the
+  # panes a real run would use live inside them. A preview must create nothing,
+  # so describe the worktrees instead of launching against directories that do
+  # not exist yet.
+  if [[ "$worktrees_enabled" == "true" ]] && is_dry_run; then
+    local wt_root_preview
+    wt_root_preview="${worktree_dir_override:-$worktree_dir}"
+    wt_root_preview="${wt_root_preview:-.broadside-worktrees}"
+    local item_count
+    item_count=$(printf '%s' "$items_raw" | tr ',' '\n' | grep -c '[^[:space:]]' || true)
+    log_dry_run "Would create $item_count git worktree(s) under '$wt_root_preview' for: $items_raw"
+    log_dry_run "Would launch one pane per worktree (model: ${model:-default})"
+    if [[ -n "$prompt" ]]; then
+      log_dry_run "Would broadcast the recipe prompt, prefixed with the worktree instructions"
+    fi
+    if [[ "$attach" == "true" ]]; then
+      log_dry_run "Would attach to the session"
+    fi
+    echo ""
+    log_warn "Preview only - nothing was executed. Re-run without --dry-run to run this recipe."
+    return 0
   fi
 
   if [[ "$worktrees_enabled" == "true" ]]; then
@@ -468,6 +492,29 @@ recipe_run() {
   source "$script_dir/commands/launch.sh"
   cmd_launch "${launch_args[@]+"${launch_args[@]}"}"
 
+  # cmd_launch previewed the panes and created no session, so every step below
+  # would either die with "no session" or act on a session somebody else owns.
+  # Preview the rest of the recipe and stop.
+  if is_dry_run; then
+    if [[ -n "$prompt" ]]; then
+      log_dry_run "Would broadcast to every pane in the session launch would create:"
+      local prompt_line
+      while IFS= read -r prompt_line; do
+        log_dry_run "    $prompt_line"
+      done <<< "$(printf '%s\n' "$prompt" | head -5)"
+      [[ $(printf '%s\n' "$prompt" | wc -l | tr -d ' ') -gt 5 ]] && log_dry_run "    ..."
+    fi
+    if [[ "$metrics" == "true" ]]; then
+      log_dry_run "Would wait for panes to go idle, capture output, and record metrics for '$name'"
+    fi
+    if [[ "$attach" == "true" ]]; then
+      log_dry_run "Would attach to the session"
+    fi
+    echo ""
+    log_warn "Preview only - nothing was executed. Re-run without --dry-run to run this recipe."
+    return 0
+  fi
+
   if [[ "$worktrees_enabled" == "true" ]]; then
     recipe_warn_missing_worktree_panes "$directory"
   fi
@@ -514,9 +561,13 @@ recipe_run() {
   fi
 
   if [[ "$attach" == "true" ]]; then
-    # Attach to session
-    local session
-    session=$(get_broadside_session)
+    # Attach to session. get_broadside_session returns non-zero when nothing is
+    # running; a bare substitution would end the run under `set -e` with no
+    # message at all.
+    local session=""
+    if ! session=$(get_broadside_session) || [[ -z "$session" ]]; then
+      die 4 "No broadside session to attach to."
+    fi
     log_info "Attaching to session..."
     tmux_attach_or_switch "$session"
   fi
@@ -646,8 +697,36 @@ recipe_run_stages() {
   source "$script_dir/commands/launch.sh"
   cmd_launch "${launch_args[@]+"${launch_args[@]}"}"
 
-  local session
-  session=$(get_broadside_session)
+  # A dry run created no session, so preview the stage chain instead of
+  # broadcasting into (or waiting on) whatever session happens to exist.
+  if is_dry_run; then
+    local pidx
+    for ((pidx = 0; pidx < stage_count; pidx++)); do
+      log_dry_run "Stage $((pidx + 1))/$stage_count: ${stage_names[$pidx]} (panes: ${stage_filters[$pidx]})"
+      local preview_prompt="${stage_prompts[$pidx]}"
+      if [[ -n "$preview_prompt" ]]; then
+        preview_prompt=$(expand_recipe_template "$preview_prompt" "${base_dir:-.}")
+        local preview_line
+        while IFS= read -r preview_line; do
+          log_dry_run "    $preview_line"
+        done <<< "$(printf '%s\n' "$preview_prompt" | head -3)"
+      fi
+      log_dry_run "  Would wait for idle, then capture pane output for the next stage"
+    done
+    if [[ "$attach" == "true" ]]; then
+      log_dry_run "Would attach to the session"
+    fi
+    echo ""
+    log_warn "Preview only - nothing was executed. Re-run without --dry-run to run this recipe."
+    return 0
+  fi
+
+  # get_broadside_session returns non-zero when no session exists; under `set -e`
+  # a bare substitution would abort the recipe with no message.
+  local session=""
+  if ! session=$(get_broadside_session) || [[ -z "$session" ]]; then
+    die 4 "No broadside session found after launch."
+  fi
   pipeline_status_init "$session" "$stage_count"
 
   local prev_output=""

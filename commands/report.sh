@@ -9,6 +9,8 @@ ${BOLD}USAGE${NC}
   broadside report [flags]
 
 ${BOLD}FLAGS${NC}
+  -i, --input <dir>     Read the repository list from a saved capture directory
+                        instead of the live session
   -o, --output <file>   Output file (default: ./broadside-report-<timestamp>.html)
   --no-open             Don't open in browser
   -h, --help            Show this help
@@ -17,11 +19,18 @@ ${BOLD}EXAMPLES${NC}
   broadside report                    # Generate and open HTML report
   broadside report -o ./review.html   # Custom output path
   broadside report --no-open          # Generate without opening
+  broadside report -i ./broadside-output/20260201-120000   # From a saved capture
 
 ${BOLD}DESCRIPTION${NC}
   Generates an HTML report showing uncommitted changes (staged + unstaged)
-  across all repositories in the current broadside session. Useful for reviewing
-  bulk AI-generated changes before committing.
+  across a set of repositories. Useful for reviewing bulk AI-generated changes
+  before committing.
+
+  Without --input this reads the repository list from the live broadside
+  session and exits 4 when no session is running. With --input it reads the
+  list from the "# Directory:" headers 'broadside capture' writes, so it works
+  after the session is gone. Either way the diffs come from each repository's
+  current working tree, not from the capture.
 EOF
 }
 
@@ -141,15 +150,23 @@ HTMLFOOT
 cmd_report() {
   local output_file=""
   local open_browser=true
+  local input_dir=""
 
-  # Parse flags
+  # Flag parsing runs before any session lookup, so an unknown flag is always a
+  # usage error (exit 2) rather than "no session" (exit 4).
   while [[ $# -gt 0 ]]; do
     case $1 in
       -h|--help)
         cmd_report_usage
         exit 0
         ;;
+      -i|--input)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
+        input_dir="$2"
+        shift 2
+        ;;
       -o|--output)
+        [[ $# -ge 2 ]] || die 2 "Missing value for $1"
         output_file="$2"
         shift 2
         ;;
@@ -166,20 +183,39 @@ cmd_report() {
     esac
   done
 
-  require_broadside_session
-  local session
-  session=$(get_broadside_session)
+  local session=""
+  local directories=""
 
-  # Get directories from session state
-  local config_file="$CONFIG_DIR/current-session.json"
-  if [[ ! -f "$config_file" ]]; then
-    die 4 "No session state found. Run 'broadside launch' first."
-  fi
+  if [[ -n "$input_dir" ]]; then
+    # Saved capture: the repository list comes from the "# Directory:" headers
+    # written by 'broadside capture', so no tmux session is required.
+    [[ -d "$input_dir" ]] || die 1 "Input directory not found: $input_dir"
 
-  local directories
-  directories=$(jq -r '.directories[]' "$config_file" 2>/dev/null)
-  if [[ -z "$directories" ]]; then
-    die 4 "No directories found in session state."
+    directories=$(grep -h '^# Directory: ' "$input_dir"/*.txt 2>/dev/null | sed 's/^# Directory: //' | sort -u) || directories=""
+    if [[ -z "$directories" ]]; then
+      die 1 "No captured repositories found in: $input_dir. Expected files written by 'broadside capture'."
+    fi
+
+    session=$(grep -h '^# Session: ' "$input_dir"/*.txt 2>/dev/null | sed 's/^# Session: //' | head -1) || session=""
+    if [[ -z "$session" ]]; then
+      session="$(basename "$input_dir") (saved capture)"
+    else
+      session="$session (saved capture)"
+    fi
+  else
+    require_broadside_session
+    session=$(get_broadside_session)
+
+    # Get directories from session state
+    local config_file="$CONFIG_DIR/current-session.json"
+    if [[ ! -f "$config_file" ]]; then
+      die 4 "No session state found. Run 'broadside launch' first."
+    fi
+
+    directories=$(jq -r '.directories[]' "$config_file" 2>/dev/null) || directories=""
+    if [[ -z "$directories" ]]; then
+      die 4 "No directories found in session state."
+    fi
   fi
 
   # Set default output file

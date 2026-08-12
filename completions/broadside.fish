@@ -139,6 +139,7 @@ complete -c broadside -n '__fish_seen_subcommand_from aggregate' -l json -d 'JSO
 complete -c broadside -n '__fish_seen_subcommand_from aggregate' -s h -l help -d 'Show help'
 
 # report
+complete -c broadside -n '__fish_seen_subcommand_from report' -s i -l input -d 'Saved capture directory' -r -F
 complete -c broadside -n '__fish_seen_subcommand_from report' -s o -l output -d 'Output file' -r -F
 complete -c broadside -n '__fish_seen_subcommand_from report' -l no-open -d 'Do not open in browser'
 complete -c broadside -n '__fish_seen_subcommand_from report' -s h -l help -d 'Show help'
