@@ -33,7 +33,8 @@ ${BOLD}JSON OUTPUT${NC}
 
 ${BOLD}NOTES${NC}
   Run 'broadside capture' first to collect output from panes.
-  The 'summary' format uses Claude to analyze the outputs.
+  Only 'summary' needs an AI CLI (it shells out to claude); --json, diff and
+  concat run without one.
 EOF
 }
 
@@ -83,6 +84,12 @@ cmd_aggregate() {
       ;;
   esac
 
+  # Only the summary format shells out to an AI CLI. --json, diff and concat
+  # are pure shell + jq, so they must work on a machine with no claude binary.
+  if [[ "$json_output" != "true" && "$format" == "summary" ]]; then
+    check_claude
+  fi
+
   # Find input directory
   if [[ -z "$input_dir" ]]; then
     # Find latest broadside-output directory
@@ -130,11 +137,13 @@ cmd_aggregate() {
 
     # Output JSON array
     if [[ -n "$output_file" ]]; then
-      output_json_array "${json_items[@]}" > "$output_file"
+      output_json_array "${json_items[@]+"${json_items[@]}"}" > "$output_file"
       log_success "Saved to: $output_file"
     else
-      output_json_array "${json_items[@]}"
+      output_json_array "${json_items[@]+"${json_items[@]}"}"
     fi
+
+    emit_event_kv "aggregate.completed" "format" "json" "files" "$file_count"
     return
   fi
 

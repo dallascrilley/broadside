@@ -34,9 +34,9 @@ recipe_warn_missing_worktree_panes() {
 
   local missing=()
   local dir pane_dir found
-  for dir in "${expected_dirs[@]}"; do
+  for dir in "${expected_dirs[@]+"${expected_dirs[@]}"}"; do
     found=false
-    for pane_dir in "${pane_dirs[@]}"; do
+    for pane_dir in "${pane_dirs[@]+"${pane_dirs[@]}"}"; do
       if [[ "$dir" == "$pane_dir" ]]; then
         found=true
         break
@@ -93,7 +93,7 @@ recipe_prepare_worktrees() {
   fi
 
   local item token_type token_number
-  for item in "${items[@]}"; do
+  for item in "${items[@]+"${items[@]}"}"; do
     read -r token_type token_number < <(recipe_parse_item "$item")
     recipe_create_worktree \
       "$run_dir" \

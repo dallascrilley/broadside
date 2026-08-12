@@ -86,9 +86,23 @@ version() {
 }
 
 # Completion
+completion_usage() {
+  echo "Usage: broadside completion <bash|zsh|fish>"
+  echo ""
+  echo "Print the shell completion script for the given shell."
+  echo ""
+  echo "Add to your shell config:"
+  echo "  bash: eval \"\$(broadside completion bash)\""
+  echo "  zsh:  eval \"\$(broadside completion zsh)\""
+  echo "  fish: broadside completion fish | source"
+}
+
 cmd_completion() {
   local shell="${1:-}"
   case "$shell" in
+    -h|--help)
+      completion_usage
+      ;;
     bash)
       cat "$SCRIPT_DIR/completions/broadside.bash"
       ;;
@@ -99,12 +113,7 @@ cmd_completion() {
       cat "$SCRIPT_DIR/completions/broadside.fish"
       ;;
     "")
-      echo "Usage: broadside completion <bash|zsh|fish>"
-      echo ""
-      echo "Add to your shell config:"
-      echo "  bash: eval \"\$(broadside completion bash)\""
-      echo "  zsh:  eval \"\$(broadside completion zsh)\""
-      echo "  fish: broadside completion fish | source"
+      completion_usage
       ;;
     *)
       die 2 "Unknown shell: $shell. Supported: bash, zsh, fish"
@@ -190,8 +199,23 @@ main() {
     exit 0
   fi
 
+  # `broadside <cmd> --help` must always print help and exit 0, even when the
+  # machine is missing tmux/jq/an AI CLI - help is how a cold user finds out
+  # what to install. Every command parses -h/--help itself, so the only thing
+  # required here is to not gate on dependencies before reaching that parser.
+  # Only the first two args are inspected, so a prompt that happens to contain
+  # the word --help (broadside broadcast "... --help ...") is never mistaken
+  # for a help request; `broadside recipe run --help` still is one.
+  local help_only=false
+  case "${1:-}" in
+    -h|--help) help_only=true ;;
+  esac
+  case "${2:-}" in
+    -h|--help) help_only=true ;;
+  esac
+
   if [[ "$cmd" == "events" ]]; then
-    check_jq
+    [[ "$help_only" == "true" ]] || check_jq
     source "$SCRIPT_DIR/commands/events.sh"
     cmd_events "$@"
     exit 0
@@ -203,8 +227,10 @@ main() {
   fi
 
   # Check dependencies
-  check_tmux
-  check_jq
+  if [[ "$help_only" != "true" ]]; then
+    check_tmux
+    check_jq
+  fi
 
   # Dispatch to command
   case $cmd in
@@ -253,7 +279,8 @@ main() {
       cmd_pipeline "$@"
       ;;
     aggregate)
-      check_claude
+      # check_claude lives inside cmd_aggregate: only --format summary needs
+      # an AI CLI, --json / diff / concat are pure shell + jq.
       source "$SCRIPT_DIR/commands/aggregate.sh"
       cmd_aggregate "$@"
       ;;

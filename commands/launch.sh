@@ -51,6 +51,11 @@ ${BOLD}EXAMPLES${NC}
 ${BOLD}MODELS${NC}
   For provider=claude: haiku, sonnet, opus
   For other providers: pass that provider's model name (e.g., gpt-4.1, gemini-1.5-pro)
+
+${BOLD}NOTES${NC}
+  Dot-directories and broadside's own output directory (./broadside-output,
+  written by 'broadside capture') are never treated as projects.
+  Override the exclusion list with BROADSIDE_EXCLUDE_DIRS="a b c".
 EOF
 }
 
@@ -195,7 +200,17 @@ cmd_launch() {
       die 2 "Model required for provider '$provider'. Provide --model <name>."
     fi
 
-    check_provider "$provider"
+    # --dry-run previews and executes nothing, so a missing provider CLI is
+    # not a blocker there - it is exactly what the preview should tell you.
+    if is_dry_run; then
+      # check_provider dies (exit 3) rather than returning, so run it in a
+      # subshell to turn the missing CLI into a warning instead of a stop.
+      if ! ( check_provider "$provider" ) >/dev/null 2>&1; then
+        log_warn "Provider CLI '$provider' not found; this is a preview only. Install it before a real run."
+      fi
+    else
+      check_provider "$provider"
+    fi
 
     if ! validate_model_for_provider "$provider" "$model"; then
       if [[ "$provider" == "claude" ]]; then
@@ -235,8 +250,8 @@ cmd_launch() {
 
     # Intersect with expanded dirs
     local intersected=()
-    for dir in "${dirs[@]}"; do
-      for cd in "${changed_dirs[@]}"; do
+    for dir in "${dirs[@]+"${dirs[@]}"}"; do
+      for cd in "${changed_dirs[@]+"${changed_dirs[@]}"}"; do
         if [[ "$dir" == "$cd" ]]; then
           intersected+=("$dir")
           break
@@ -245,7 +260,7 @@ cmd_launch() {
     done
 
     local skipped_changed=$((total_found - ${#intersected[@]}))
-    dirs=("${intersected[@]}")
+    dirs=("${intersected[@]+"${intersected[@]}"}")
 
     if [[ ${#dirs[@]} -eq 0 ]]; then
       local mode="uncommitted"
@@ -260,16 +275,16 @@ cmd_launch() {
   # Apply filters if any specified
   if [[ ${#filter_files[@]} -gt 0 || ${#filter_branches[@]} -gt 0 ]]; then
     local filtered_dirs=()
-    local filter_args=("${filter_files[@]}" "__BRANCHES__" "${filter_branches[@]}")
+    local filter_args=("${filter_files[@]+"${filter_files[@]}"}" "__BRANCHES__" "${filter_branches[@]+"${filter_branches[@]}"}")
 
-    for dir in "${dirs[@]}"; do
+    for dir in "${dirs[@]+"${dirs[@]}"}"; do
       if check_all_filters "$dir" "${filter_args[@]}"; then
         filtered_dirs+=("$dir")
       fi
     done
 
     local skipped=$((total_found - ${#filtered_dirs[@]}))
-    dirs=("${filtered_dirs[@]}")
+    dirs=("${filtered_dirs[@]+"${filtered_dirs[@]}"}")
 
     if [[ ${#dirs[@]} -eq 0 ]]; then
       local filter_desc=""
@@ -288,13 +303,13 @@ cmd_launch() {
     local selected=()
     while IFS= read -r sel; do
       [[ -n "$sel" ]] && selected+=("$sel")
-    done < <(tui_select_dirs "${dirs[@]}")
+    done < <(tui_select_dirs "${dirs[@]+"${dirs[@]}"}")
 
     if [[ ${#selected[@]} -eq 0 ]]; then
       die 1 "No directories selected."
     fi
 
-    dirs=("${selected[@]}")
+    dirs=("${selected[@]+"${selected[@]}"}")
     log_info "Selected ${#dirs[@]} directories"
   fi
 
@@ -318,7 +333,7 @@ cmd_launch() {
   if is_dry_run; then
     log_dry_run "Would create session '$session_name' with ${#dirs[@]} panes"
     log_dry_run "Provider: $provider, Model: ${model:-none}, Sync: $sync"
-    for dir in "${dirs[@]}"; do
+    for dir in "${dirs[@]+"${dirs[@]}"}"; do
       log_dry_run "  Pane: $(basename "$dir") ($dir)"
     done
     return 0
@@ -378,7 +393,7 @@ cmd_launch() {
   "session": "$session_name",
   "provider": "$provider",
   "model": "$model",
-  "directories": $(printf '%s\n' "${dirs[@]}" | jq -R . | jq -s .),
+  "directories": $(printf '%s\n' "${dirs[@]+"${dirs[@]}"}" | jq -R . | jq -s .),
   "sync": $sync,
   "created": "$(date -Iseconds)"
 }
@@ -399,7 +414,7 @@ EOF
   echo -e "  ${DIM}Sync:${NC}     $( $sync && echo 'ON (commands go to all panes)' || echo 'OFF' )"
   echo ""
   echo -e "  ${DIM}Directories:${NC}"
-  for dir in "${dirs[@]}"; do
+  for dir in "${dirs[@]+"${dirs[@]}"}"; do
     echo -e "    ${DIM}•${NC} $(basename "$dir")"
   done
   echo ""

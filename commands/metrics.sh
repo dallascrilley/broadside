@@ -56,14 +56,21 @@ cmd_metrics() {
   if [[ -n "$last_session" ]]; then
     local started_at total_runtime pane_count
     started_at=$(jq -r --arg s "$last_session" '.sessions[$s].started_at // "-"' "$METRICS_FILE")
-    total_runtime=$(jq -r --arg s "$last_session" '.sessions[$s].total_runtime_sec // "-"' "$METRICS_FILE")
+    # total_runtime_sec is only written when a `broadside wait` observes the
+    # session finish, so it is genuinely absent for a session that is still
+    # running or was never waited on. Say that instead of printing "-s".
+    total_runtime=$(jq -r --arg s "$last_session" '.sessions[$s].total_runtime_sec // empty' "$METRICS_FILE")
     pane_count=$(jq -r --arg s "$last_session" '.sessions[$s].pane_count // "-"' "$METRICS_FILE")
 
     echo -e "${BOLD}Last Session${NC}"
     echo -e "  ${DIM}Session:${NC} $last_session"
     echo -e "  ${DIM}Started:${NC} $started_at"
     echo -e "  ${DIM}Panes:${NC}   $pane_count"
-    echo -e "  ${DIM}Runtime:${NC} ${total_runtime}s"
+    if [[ -n "$total_runtime" ]]; then
+      echo -e "  ${DIM}Runtime:${NC} ${total_runtime}s"
+    else
+      echo -e "  ${DIM}Runtime:${NC} (not recorded yet - run 'broadside wait')"
+    fi
 
     echo -e "  ${DIM}Pane Idle Times:${NC}"
     local pane_lines

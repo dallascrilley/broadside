@@ -33,6 +33,13 @@ Everything runs in a plain tmux session you can attach to, so you watch the agen
   - [Gemini CLI](https://github.com/google/gemini-cli) — Google's CLI
   - [OpenCode CLI](https://github.com/opencode/cli) — OpenCode's CLI
 
+An AI CLI is needed to *run* agents (`launch`, and therefore `broadcast`,
+`dispatch`, `pipeline`, `recipe run`). Read-only commands work without one:
+`capture`, `status`, `events`, `metrics`, `report`, and `aggregate` in every
+format except `--format summary`, which shells out to `claude`.
+`broadside <command> --help` always works, with or without any dependency
+installed.
+
 ## Providers
 
 By default, `broadside launch` runs `claude` in each pane. You can select a different provider:
@@ -187,7 +194,7 @@ broadside events --follow
 | `broadcast.sent` | `broadcast` delivers a prompt to the panes |
 | `dispatch.sent` | `dispatch` delivers per-pane prompts |
 | `capture.completed` | `capture` finishes collecting pane output |
-| `aggregate.completed` | `aggregate` finishes building a summary |
+| `aggregate.completed` | `aggregate` finishes, in every format (`summary`, `diff`, `concat`, `--json`) |
 | `pane.all_idle` | `wait` observes every pane go idle |
 | `pane.operation.retry` | A pane operation is retried after failure |
 | `pane.operation.failed` | A pane operation fails after exhausting retries |

@@ -100,7 +100,7 @@ cmd_wait() {
   if [[ ${#error_patterns[@]} -gt 0 ]]; then
     local joined=""
     local pattern
-    for pattern in "${error_patterns[@]}"; do
+    for pattern in "${error_patterns[@]+"${error_patterns[@]}"}"; do
       if [[ -z "$joined" ]]; then
         joined="$pattern"
       else

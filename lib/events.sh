@@ -48,7 +48,7 @@ emit_event() {
     data_expr+="\"${key}\":\$d_${key}"
   done
   data_expr+="}"
-  jq -n -c "${jq_args[@]}" \
+  jq -n -c "${jq_args[@]+"${jq_args[@]}"}" \
     "{timestamp:\$ts,type:\$type,session:\$session,data:${data_expr}}" \
     >> "$BROADSIDE_EVENTS_FILE" 2>/dev/null
 }
@@ -69,5 +69,5 @@ emit_event_kv() {
     shift 2
   done
 
-  emit_event "$event_type" "${kvs[@]}"
+  emit_event "$event_type" "${kvs[@]+"${kvs[@]}"}"
 }
