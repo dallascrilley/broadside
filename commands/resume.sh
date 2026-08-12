@@ -1,27 +1,27 @@
 #!/bin/bash
-# wizard resume - Re-attach to an existing wizard session
+# broadside resume - Re-attach to an existing broadside session
 
 cmd_resume_usage() {
   cat <<EOF
-${BOLD}wizard resume${NC} - Re-attach to an existing wizard session
+${BOLD}broadside resume${NC} - Re-attach to an existing broadside session
 
 ${BOLD}USAGE${NC}
-  wizard resume [flags]
+  broadside resume [flags]
 
 ${BOLD}FLAGS${NC}
   --cleanup             Clean up stale session file and exit
   -h, --help            Show this help
 
 ${BOLD}DESCRIPTION${NC}
-  Re-attaches to a wizard session that was previously detached. If the tmux
-  session still exists, wizard updates the session metadata timestamp and
-  attaches. If the session was killed externally, wizard detects the stale
+  Re-attaches to a broadside session that was previously detached. If the tmux
+  session still exists, broadside updates the session metadata timestamp and
+  attaches. If the session was killed externally, broadside detects the stale
   state and offers to clean up.
 
 ${BOLD}EXAMPLES${NC}
-  wizard resume                   # Re-attach to last wizard session
-  wizard resume --cleanup         # Remove stale session metadata
-  wizard --session my-sess resume # Resume a specific session
+  broadside resume                   # Re-attach to last broadside session
+  broadside resume --cleanup         # Remove stale session metadata
+  broadside --session my-sess resume # Resume a specific session
 EOF
 }
 
@@ -39,10 +39,10 @@ cmd_resume() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard resume --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside resume --help' for usage."
         ;;
       *)
-        die 2 "Unexpected argument: $1. Run 'wizard resume --help' for usage."
+        die 2 "Unexpected argument: $1. Run 'broadside resume --help' for usage."
         ;;
     esac
   done
@@ -57,19 +57,19 @@ cmd_resume() {
 
   # Check for session metadata
   if [[ ! -f "$config_file" ]]; then
-    die 4 "No wizard session metadata found. Run 'wizard launch' first."
+    die 4 "No broadside session metadata found. Run 'broadside launch' first."
   fi
 
   local session_name
   session_name=$(jq -r '.session // empty' "$config_file" 2>/dev/null)
 
   # Allow --session override
-  if [[ -n "${WIZARD_SESSION:-}" ]]; then
-    session_name="$WIZARD_SESSION"
+  if [[ -n "${BROADSIDE_SESSION:-}" ]]; then
+    session_name="$BROADSIDE_SESSION"
   fi
 
   if [[ -z "$session_name" ]]; then
-    die 4 "Invalid session metadata. Run 'wizard launch' to start a new session."
+    die 4 "Invalid session metadata. Run 'broadside launch' to start a new session."
   fi
 
   # Check if tmux session still exists
@@ -100,8 +100,8 @@ cmd_resume() {
     log_warn "Session '${CYAN}$session_name${NC}' no longer exists in tmux."
     echo ""
     echo -e "  The tmux session was likely killed externally."
-    echo -e "  Run ${BOLD}wizard resume --cleanup${NC} to remove stale metadata,"
-    echo -e "  or ${BOLD}wizard launch${NC} to start a new session."
+    echo -e "  Run ${BOLD}broadside resume --cleanup${NC} to remove stale metadata,"
+    echo -e "  or ${BOLD}broadside launch${NC} to start a new session."
     emit_event_kv "session.stale_detected" "session" "$session_name"
     exit 4
   fi

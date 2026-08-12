@@ -75,8 +75,8 @@ chmod +x "$BIN_DIR/gh"
 
 export PATH="$BIN_DIR:$PATH"
 export HOME="$TMP_DIR/home"
-export WIZARD_RECIPES_DIR="$HOME/.config/tmux-wizard/recipes"
-mkdir -p "$WIZARD_RECIPES_DIR"
+export BROADSIDE_RECIPES_DIR="$HOME/.config/broadside/recipes"
+mkdir -p "$BROADSIDE_RECIPES_DIR"
 
 # Source production code
 # shellcheck source=lib/common.sh
@@ -92,7 +92,7 @@ WT_ROOT_2="$TMP_DIR/wt2"
 WT_ROOT_3="$TMP_DIR/wt3"
 
 # --- Test 1: 3 items ---
-run_dir=$(recipe_prepare_worktrees "issue:20,issue:21,issue:22" "$WT_ROOT_1" "wizard" "main")
+run_dir=$(recipe_prepare_worktrees "issue:20,issue:21,issue:22" "$WT_ROOT_1" "broadside" "main")
 
 actual=$(find "$run_dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | wc -l | tr -d ' ')
 if [[ "$actual" -ne 3 ]]; then
@@ -102,7 +102,7 @@ if [[ "$actual" -ne 3 ]]; then
 fi
 
 # --- Test 2: 2 items ---
-run_dir2=$(recipe_prepare_worktrees "issue:10,issue:42" "$WT_ROOT_2" "wizard" "main")
+run_dir2=$(recipe_prepare_worktrees "issue:10,issue:42" "$WT_ROOT_2" "broadside" "main")
 
 actual2=$(find "$run_dir2" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | wc -l | tr -d ' ')
 if [[ "$actual2" -ne 2 ]]; then
@@ -112,7 +112,7 @@ if [[ "$actual2" -ne 2 ]]; then
 fi
 
 # --- Test 3: 1 item (degenerate case from the issue) ---
-run_dir3=$(recipe_prepare_worktrees "issue:99" "$WT_ROOT_3" "wizard" "main")
+run_dir3=$(recipe_prepare_worktrees "issue:99" "$WT_ROOT_3" "broadside" "main")
 
 actual3=$(find "$run_dir3" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | wc -l | tr -d ' ')
 if [[ "$actual3" -ne 1 ]]; then

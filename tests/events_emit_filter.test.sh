@@ -17,15 +17,15 @@ source "$ROOT_DIR/commands/events.sh"
 ERRORS=0
 
 # Setup: write test events to JSONL
-WIZARD_EVENTS_FILE="$TMP_DIR/events.jsonl"
+BROADSIDE_EVENTS_FILE="$TMP_DIR/events.jsonl"
 CONFIG_DIR="$TMP_DIR"
 
-cat > "$WIZARD_EVENTS_FILE" <<'EVENTS'
-{"timestamp":"2026-01-15T10:00:00Z","type":"session.created","session":"wizard-test","data":{"dirs":3}}
-{"timestamp":"2026-01-15T10:01:00Z","type":"broadcast.sent","session":"wizard-test","data":{"panes":3}}
-{"timestamp":"2026-01-15T10:02:00Z","type":"broadcast.sent","session":"wizard-test","data":{"panes":3}}
-{"timestamp":"2026-01-15T10:03:00Z","type":"capture.completed","session":"wizard-test","data":{"files":3}}
-{"timestamp":"2026-01-15T10:04:00Z","type":"session.killed","session":"wizard-test","data":{}}
+cat > "$BROADSIDE_EVENTS_FILE" <<'EVENTS'
+{"timestamp":"2026-01-15T10:00:00Z","type":"session.created","session":"broadside-test","data":{"dirs":3}}
+{"timestamp":"2026-01-15T10:01:00Z","type":"broadcast.sent","session":"broadside-test","data":{"panes":3}}
+{"timestamp":"2026-01-15T10:02:00Z","type":"broadcast.sent","session":"broadside-test","data":{"panes":3}}
+{"timestamp":"2026-01-15T10:03:00Z","type":"capture.completed","session":"broadside-test","data":{"files":3}}
+{"timestamp":"2026-01-15T10:04:00Z","type":"session.killed","session":"broadside-test","data":{}}
 EVENTS
 
 # Test 1: --type filter returns only matching events
@@ -52,9 +52,9 @@ if ! echo "$OUTPUT" | grep -q '"type"'; then
 fi
 
 # Test 4: --clear removes event log
-cp "$WIZARD_EVENTS_FILE" "$TMP_DIR/events_backup.jsonl"
+cp "$BROADSIDE_EVENTS_FILE" "$TMP_DIR/events_backup.jsonl"
 cmd_events --clear 2>/dev/null
-if [[ -f "$WIZARD_EVENTS_FILE" ]]; then
+if [[ -f "$BROADSIDE_EVENTS_FILE" ]]; then
   echo "FAIL: --clear should remove events file"
   ERRORS=$((ERRORS + 1))
 fi
@@ -64,7 +64,7 @@ OUTPUT=$(cmd_events --json 2>/dev/null)
 # Should not error (exit code 0)
 
 # Restore for more tests
-cp "$TMP_DIR/events_backup.jsonl" "$WIZARD_EVENTS_FILE"
+cp "$TMP_DIR/events_backup.jsonl" "$BROADSIDE_EVENTS_FILE"
 
 # Test 6: --type with no matches returns gracefully
 OUTPUT=$(cmd_events --type "nonexistent.type" --json 2>/dev/null || true)

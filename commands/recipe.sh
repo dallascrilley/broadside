@@ -1,15 +1,15 @@
 #!/bin/bash
-# wizard recipe - Manage saved workflows
+# broadside recipe - Manage saved workflows
 
 # Source worktree helpers (used by recipe run --worktrees)
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)/lib/recipe_worktrees.sh"
 
 cmd_recipe_usage() {
   cat <<EOF
-${BOLD}wizard recipe${NC} - Manage saved workflows
+${BOLD}broadside recipe${NC} - Manage saved workflows
 
 ${BOLD}USAGE${NC}
-  wizard recipe <subcommand> [args]
+  broadside recipe <subcommand> [args]
 
 ${BOLD}SUBCOMMANDS${NC}
   create               Interactively create a new recipe
@@ -21,15 +21,15 @@ ${BOLD}SUBCOMMANDS${NC}
   delete <name>        Delete a recipe
 
 ${BOLD}EXAMPLES${NC}
-  wizard recipe save readme-check     # Save current session
-  wizard recipe list                  # List all recipes
-  wizard recipe run readme-check      # Run saved recipe
-  wizard recipe show readme-check     # Show recipe details
-  wizard recipe run pr-issue-worktrees --items "pr:123,issue:456"
-  wizard recipe compose readme-check dep-audit --name nightly
+  broadside recipe save readme-check     # Save current session
+  broadside recipe list                  # List all recipes
+  broadside recipe run readme-check      # Run saved recipe
+  broadside recipe show readme-check     # Show recipe details
+  broadside recipe run pr-issue-worktrees --items "pr:123,issue:456"
+  broadside recipe compose readme-check dep-audit --name nightly
 
 ${BOLD}RECIPE FILE${NC}
-  Recipes are stored in: ~/.config/tmux-wizard/recipes/
+  Recipes are stored in: ~/.config/broadside/recipes/
   Format: YAML for easy editing
 
 ${BOLD}TEMPLATE VARIABLES${NC}
@@ -78,7 +78,7 @@ cmd_recipe() {
       exit 0
       ;;
     *)
-      die 2 "Unknown recipe command: $subcmd. Run 'wizard recipe --help' for usage."
+      die 2 "Unknown recipe command: $subcmd. Run 'broadside recipe --help' for usage."
       ;;
   esac
 }
@@ -86,7 +86,7 @@ cmd_recipe() {
 recipe_create() {
   # Handle --help
   if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-    echo "Usage: wizard recipe create"
+    echo "Usage: broadside recipe create"
     echo ""
     echo "Interactively create a new recipe by answering prompts for:"
     echo "  - Recipe name"
@@ -176,7 +176,7 @@ recipe_create() {
   local yaml_dir="${directory//\'/\'\'}"
 
   cat > "$recipe_file" <<EOF
-# Wizard Recipe: $name
+# Broadside Recipe: $name
 # Created: $(date -Iseconds)
 
 name: $name
@@ -200,7 +200,7 @@ EOF
   log_success "Created recipe: $name"
   echo ""
   echo -e "  ${DIM}File:${NC} $recipe_file"
-  echo -e "  ${DIM}Run:${NC}  wizard recipe run $name"
+  echo -e "  ${DIM}Run:${NC}  broadside recipe run $name"
   echo ""
 }
 
@@ -211,7 +211,7 @@ recipe_save() {
   while [[ $# -gt 0 ]]; do
     case $1 in
       -h|--help)
-        echo "Usage: wizard recipe save <name> [--prompt 'initial prompt']"
+        echo "Usage: broadside recipe save <name> [--prompt 'initial prompt']"
         exit 0
         ;;
       -p|--prompt)
@@ -226,7 +226,7 @@ recipe_save() {
   done
 
   if [[ -z "$name" ]]; then
-    die 2 "Recipe name required. Usage: wizard recipe save <name>"
+    die 2 "Recipe name required. Usage: broadside recipe save <name>"
   fi
 
   # Validate name
@@ -237,7 +237,7 @@ recipe_save() {
   # Check for current session config
   local config_file="$CONFIG_DIR/current-session.json"
   if [[ ! -f "$config_file" ]]; then
-    die 1 "No wizard session found. Run 'wizard launch' first."
+    die 1 "No broadside session found. Run 'broadside launch' first."
   fi
 
   # Read current session config
@@ -256,7 +256,7 @@ recipe_save() {
   local recipe_file="$RECIPES_DIR/${name}.yaml"
 
   cat > "$recipe_file" <<EOF
-# Wizard Recipe: $name
+# Broadside Recipe: $name
 # Created: $(date -Iseconds)
 
 name: $name
@@ -271,7 +271,7 @@ EOF
   log_success "Saved recipe: $name"
   echo ""
   echo -e "  ${DIM}File:${NC} $recipe_file"
-  echo -e "  ${DIM}Run:${NC}  wizard recipe run $name"
+  echo -e "  ${DIM}Run:${NC}  broadside recipe run $name"
   echo ""
   echo -e "  ${DIM}Edit the recipe to customize directory, pattern, and prompt${NC}"
 }
@@ -291,7 +291,7 @@ recipe_run() {
   while [[ $# -gt 0 ]]; do
     case $1 in
       -h|--help)
-        echo "Usage: wizard recipe run <name> [--yes] [--metrics] [--items \"pr:123,issue:456\"] [--worktree-dir DIR] [--worktree-branch-prefix PREFIX] [--worktree-base REF]"
+        echo "Usage: broadside recipe run <name> [--yes] [--metrics] [--items \"pr:123,issue:456\"] [--worktree-dir DIR] [--worktree-branch-prefix PREFIX] [--worktree-base REF]"
         exit 0
         ;;
       -y|--yes)
@@ -339,7 +339,7 @@ recipe_run() {
   done
 
   if [[ -z "$name" ]]; then
-    die 2 "Recipe name required. Usage: wizard recipe run <name>"
+    die 2 "Recipe name required. Usage: broadside recipe run <name>"
   fi
 
   local recipe_file="$RECIPES_DIR/${name}.yaml"
@@ -396,7 +396,7 @@ recipe_run() {
   if [[ "$worktrees_enabled" == "true" ]]; then
     local worktree_root_display
     worktree_root_display="${worktree_dir_override:-$worktree_dir}"
-    worktree_root_display="${worktree_root_display:-.wizard-worktrees}"
+    worktree_root_display="${worktree_root_display:-.broadside-worktrees}"
     echo -e "  ${DIM}Worktrees:${NC} enabled"
     echo -e "  ${DIM}Items:${NC}     $items_raw"
     echo -e "  ${DIM}WT Root:${NC}   $worktree_root_display"
@@ -460,7 +460,7 @@ recipe_run() {
   launch_args+=("--no-attach")
 
   # Launch
-  log_info "Launching wizard session..."
+  log_info "Launching broadside session..."
 
   # Source and run launch command
   local script_dir
@@ -487,7 +487,7 @@ recipe_run() {
   if [[ "$metrics" == "true" ]]; then
     source "$script_dir/commands/wait.sh"
     if [[ -n "$error_patterns_raw" ]]; then
-      WIZARD_ERROR_PATTERNS="$error_patterns_raw" cmd_wait
+      BROADSIDE_ERROR_PATTERNS="$error_patterns_raw" cmd_wait
     else
       cmd_wait
     fi
@@ -516,7 +516,7 @@ recipe_run() {
   if [[ "$attach" == "true" ]]; then
     # Attach to session
     local session
-    session=$(get_wizard_session)
+    session=$(get_broadside_session)
     log_info "Attaching to session..."
     tmux_attach_or_switch "$session"
   fi
@@ -647,7 +647,7 @@ recipe_run_stages() {
   cmd_launch "${launch_args[@]}"
 
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
   pipeline_status_init "$session" "$stage_count"
 
   local prev_output=""
@@ -698,7 +698,7 @@ recipe_run_stages() {
       source "$script_dir/commands/wait.sh"
     fi
     if [[ -n "$error_patterns_raw" ]]; then
-      WIZARD_ERROR_PATTERNS="$error_patterns_raw" cmd_wait
+      BROADSIDE_ERROR_PATTERNS="$error_patterns_raw" cmd_wait
     else
       cmd_wait
     fi
@@ -776,7 +776,7 @@ recipe_compose() {
         shift 2
         ;;
       -h|--help)
-        echo "Usage: wizard recipe compose <a> <b> ... [--name composed] [--new-session] [--on-error abort|continue]"
+        echo "Usage: broadside recipe compose <a> <b> ... [--name composed] [--new-session] [--on-error abort|continue]"
         exit 0
         ;;
       *)
@@ -864,7 +864,7 @@ EOF
   done
 
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
   log_info "Attaching to session..."
   tmux_attach_or_switch "$session"
 }
@@ -877,7 +877,7 @@ recipe_list() {
   if [[ ! -d "$RECIPES_DIR" ]] || [[ -z "$(ls -A "$RECIPES_DIR" 2>/dev/null)" ]]; then
     echo -e "  ${DIM}No recipes saved yet.${NC}"
     echo ""
-    echo -e "  Create one with: ${BOLD}wizard recipe save <name>${NC}"
+    echo -e "  Create one with: ${BOLD}broadside recipe save <name>${NC}"
     return
   fi
 
@@ -901,7 +901,7 @@ recipe_show() {
   local name=$1
 
   if [[ -z "$name" ]]; then
-    die 2 "Recipe name required. Usage: wizard recipe show <name>"
+    die 2 "Recipe name required. Usage: broadside recipe show <name>"
   fi
 
   local recipe_file="$RECIPES_DIR/${name}.yaml"
@@ -918,7 +918,7 @@ recipe_delete() {
   local name=$1
 
   if [[ -z "$name" ]]; then
-    die 2 "Recipe name required. Usage: wizard recipe delete <name>"
+    die 2 "Recipe name required. Usage: broadside recipe delete <name>"
   fi
 
   local recipe_file="$RECIPES_DIR/${name}.yaml"

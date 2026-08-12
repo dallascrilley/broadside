@@ -2,7 +2,7 @@
 
 > **For Codex:**  Implement this plan task-by-task.
 
-**Goal:** Allow `wizard launch` to select a model provider via `--codex`, `--gemini`, or `--opencode` flags while keeping Claude as the default.
+**Goal:** Allow `broadside launch` to select a model provider via `--codex`, `--gemini`, or `--opencode` flags while keeping Claude as the default.
 
 **Architecture:** Add provider-aware helpers in `lib/common.sh`, then refactor `commands/launch.sh` to parse provider flags, validate models per provider, and build the correct CLI command. Update help text and docs to teach new flags. Apply @designing-before-coding, @validating-inputs, and @simplifying-control-flow to keep the refactor explicit and low-risk.
 
@@ -67,9 +67,9 @@ Expected: `validate_model_for_provider: command not found` (or equivalent missin
 
 ```bash
 # Defaults (exported for subcommands)
-export DEFAULT_MODEL="${WIZARD_MODEL:-haiku}"
-export DEFAULT_PROVIDER="${WIZARD_PROVIDER:-claude}"
-export DEFAULT_MAX_PANES="${WIZARD_MAX_PANES:-8}"
+export DEFAULT_MODEL="${BROADSIDE_MODEL:-haiku}"
+export DEFAULT_PROVIDER="${BROADSIDE_PROVIDER:-claude}"
+export DEFAULT_MAX_PANES="${BROADSIDE_MAX_PANES:-8}"
 
 # ... existing code ...
 
@@ -144,7 +144,7 @@ git commit -m "feat(core): add provider helpers"
 **Files:**
 - Create: `tests/launch_provider_command.test.sh`
 - Modify: `commands/launch.sh:4-173`
-- Modify: `wizard:115-152`
+- Modify: `broadside:115-152`
 - Test: `tests/launch_provider_command.test.sh`
 
 **Step 1: Write the failing test**
@@ -257,7 +257,7 @@ cmd_launch() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard launch --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside launch --help' for usage."
         ;;
       *)
         target_dir="$1"
@@ -319,7 +319,7 @@ Expected: PASS
 **Step 5: Commit**
 
 ```bash
-git add commands/launch.sh wizard tests/launch_provider_command.test.sh
+git add commands/launch.sh broadside tests/launch_provider_command.test.sh
 git commit -m "feat(launch): select provider and build command"
 ```
 
@@ -371,7 +371,7 @@ mkdir -p "$BASE_DIR/app-two"
 
 cmd_launch "$BASE_DIR" --gemini --model gemini-1.5-pro --no-attach
 
-jq -e '.provider == "gemini"' "$HOME/.config/tmux-wizard/current-session.json" >/dev/null
+jq -e '.provider == "gemini"' "$HOME/.config/broadside/current-session.json" >/dev/null
 ```
 
 **Step 2: Run test to verify it fails**
@@ -419,7 +419,7 @@ git commit -m "feat(launch): persist provider in session"
 **Files:**
 - Create: `tests/help_text_provider_flags.test.sh`
 - Modify: `commands/launch.sh:4-32`
-- Modify: `wizard:22-55`
+- Modify: `broadside:22-55`
 - Test: `tests/help_text_provider_flags.test.sh`
 
 **Step 1: Write the failing test**
@@ -428,9 +428,9 @@ git commit -m "feat(launch): persist provider in session"
 #!/bin/bash
 set -euo pipefail
 
-rg --fixed-strings "--codex" commands/launch.sh wizard >/dev/null
-rg --fixed-strings "--gemini" commands/launch.sh wizard >/dev/null
-rg --fixed-strings "--opencode" commands/launch.sh wizard >/dev/null
+rg --fixed-strings "--codex" commands/launch.sh broadside >/dev/null
+rg --fixed-strings "--gemini" commands/launch.sh broadside >/dev/null
+rg --fixed-strings "--opencode" commands/launch.sh broadside >/dev/null
 ```
 
 **Step 2: Run test to verify it fails**
@@ -447,7 +447,7 @@ ${BOLD}FLAGS${NC}
   --codex               Use Codex provider
   --gemini              Use Gemini provider
   --opencode            Use OpenCode provider
-  --max <n>             Maximum panes (default: 8, or WIZARD_MAX_PANES)
+  --max <n>             Maximum panes (default: 8, or BROADSIDE_MAX_PANES)
   --no-sync             Don't enable synchronized panes
   --no-attach           Don't attach to session after creating
   -h, --help            Show this help
@@ -455,11 +455,11 @@ ${BOLD}FLAGS${NC}
 
 ```bash
 ${BOLD}EXAMPLES${NC}
-  wizard launch                              # Subdirs of cwd
-  wizard launch --codex --model gpt-4.1       # Use Codex provider
-  wizard launch --gemini --model gemini-1.5-pro
-  wizard launch --opencode --model opencode-1
-  wizard launch --model opus --max 4          # 4 panes with Opus
+  broadside launch                              # Subdirs of cwd
+  broadside launch --codex --model gpt-4.1       # Use Codex provider
+  broadside launch --gemini --model gemini-1.5-pro
+  broadside launch --opencode --model opencode-1
+  broadside launch --model opus --max 4          # 4 panes with Opus
 ```
 
 ```bash
@@ -475,7 +475,7 @@ Expected: PASS
 **Step 5: Commit**
 
 ```bash
-git add commands/launch.sh wizard tests/help_text_provider_flags.test.sh
+git add commands/launch.sh broadside tests/help_text_provider_flags.test.sh
 git commit -m "docs(cli): document provider flags in help"
 ```
 
@@ -511,9 +511,9 @@ Expected: `rg: error: no matches found` (or non-zero exit)
 Select which CLI provider runs in each pane:
 
 ```bash
-wizard launch --codex --model gpt-4.1
-wizard launch --gemini --model gemini-1.5-pro
-wizard launch --opencode --model opencode-1
+broadside launch --codex --model gpt-4.1
+broadside launch --gemini --model gemini-1.5-pro
+broadside launch --opencode --model opencode-1
 ```
 ```
 
@@ -521,9 +521,9 @@ wizard launch --opencode --model opencode-1
 ### Provider Selection
 
 ```bash
-wizard launch --codex --model gpt-4.1
-wizard launch --gemini --model gemini-1.5-pro
-wizard launch --opencode --model opencode-1
+broadside launch --codex --model gpt-4.1
+broadside launch --gemini --model gemini-1.5-pro
+broadside launch --opencode --model opencode-1
 ```
 ```
 

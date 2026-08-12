@@ -1,26 +1,26 @@
 #!/bin/bash
-# wizard report - Generate HTML diff report across all managed repos
+# broadside report - Generate HTML diff report across all managed repos
 
 cmd_report_usage() {
   cat <<EOF
-${BOLD}wizard report${NC} - Generate HTML diff report
+${BOLD}broadside report${NC} - Generate HTML diff report
 
 ${BOLD}USAGE${NC}
-  wizard report [flags]
+  broadside report [flags]
 
 ${BOLD}FLAGS${NC}
-  -o, --output <file>   Output file (default: ./wizard-report-<timestamp>.html)
+  -o, --output <file>   Output file (default: ./broadside-report-<timestamp>.html)
   --no-open             Don't open in browser
   -h, --help            Show this help
 
 ${BOLD}EXAMPLES${NC}
-  wizard report                    # Generate and open HTML report
-  wizard report -o ./review.html   # Custom output path
-  wizard report --no-open          # Generate without opening
+  broadside report                    # Generate and open HTML report
+  broadside report -o ./review.html   # Custom output path
+  broadside report --no-open          # Generate without opening
 
 ${BOLD}DESCRIPTION${NC}
   Generates an HTML report showing uncommitted changes (staged + unstaged)
-  across all repositories in the current wizard session. Useful for reviewing
+  across all repositories in the current broadside session. Useful for reviewing
   bulk AI-generated changes before committing.
 EOF
 }
@@ -58,7 +58,7 @@ generate_html_header() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wizard Diff Report</title>
+  <title>Broadside Diff Report</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -126,7 +126,7 @@ generate_html_header() {
 </head>
 <body>
 HTMLHEAD
-  echo "  <h1>🧙 Wizard Diff Report</h1>"
+  echo "  <h1>Broadside Diff Report</h1>"
   echo "  <p class=\"meta\">Generated: $timestamp | Session: $session</p>"
 }
 
@@ -158,7 +158,7 @@ cmd_report() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard report --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside report --help' for usage."
         ;;
       *)
         shift
@@ -166,14 +166,14 @@ cmd_report() {
     esac
   done
 
-  require_wizard_session
+  require_broadside_session
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
 
   # Get directories from session state
   local config_file="$CONFIG_DIR/current-session.json"
   if [[ ! -f "$config_file" ]]; then
-    die 4 "No session state found. Run 'wizard launch' first."
+    die 4 "No session state found. Run 'broadside launch' first."
   fi
 
   local directories
@@ -184,7 +184,7 @@ cmd_report() {
 
   # Set default output file
   if [[ -z "$output_file" ]]; then
-    output_file="./wizard-report-$(date +%Y%m%d-%H%M%S).html"
+    output_file="./broadside-report-$(date +%Y%m%d-%H%M%S).html"
   fi
 
   local timestamp

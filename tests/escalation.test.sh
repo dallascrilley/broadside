@@ -40,8 +40,8 @@ chmod +x "$BIN_DIR/tmux"
 export PATH="$BIN_DIR:$PATH"
 export TMUX_LOG
 export HOME="$TMP_DIR/home"
-export WIZARD_SESSION="wizard-test"
-export WIZARD_ERROR_PATTERNS="ERROR"
+export BROADSIDE_SESSION="broadside-test"
+export BROADSIDE_ERROR_PATTERNS="ERROR"
 mkdir -p "$HOME"
 
 # shellcheck source=../lib/common.sh
@@ -53,7 +53,7 @@ source "$ROOT_DIR/commands/escalations.sh"
 
 cmd_wait --timeout 1 --poll 1 >/dev/null 2>&1 || true
 
-ESC_DIR="$HOME/.config/tmux-wizard/escalations"
+ESC_DIR="$HOME/.config/broadside/escalations"
 if [[ ! -d "$ESC_DIR" ]]; then
   echo "FAIL: escalations dir missing"
   exit 1
@@ -66,6 +66,6 @@ if [[ "$COUNT" -lt 1 ]]; then
 fi
 
 LIST_OUTPUT=$(cmd_escalations list --last 5)
-echo "$LIST_OUTPUT" | grep -q "wizard-test"
+echo "$LIST_OUTPUT" | grep -q "broadside-test"
 
 rm -rf "$TMP_DIR"

@@ -36,7 +36,7 @@ export TMUX_LOG
 export PANE_DIR_ONE="$TMP_DIR/project-alpha"
 export PANE_DIR_TWO="$TMP_DIR/project-beta"
 export HOME="$TMP_DIR/home"
-export WIZARD_SESSION="wizard-test"
+export BROADSIDE_SESSION="broadside-test"
 export NO_COLOR=1
 mkdir -p "$HOME"
 

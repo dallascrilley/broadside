@@ -5,6 +5,6 @@ grep -q -- "--codex" commands/launch.sh
 grep -q -- "--gemini" commands/launch.sh
 grep -q -- "--opencode" commands/launch.sh
 
-grep -q -- "--codex" wizard
-grep -q -- "--gemini" wizard
-grep -q -- "--opencode" wizard
+grep -q -- "--codex" broadside
+grep -q -- "--gemini" broadside
+grep -q -- "--opencode" broadside

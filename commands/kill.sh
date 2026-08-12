@@ -1,20 +1,20 @@
 #!/bin/bash
-# wizard kill - Kill the wizard session
+# broadside kill - Kill the broadside session
 
 cmd_kill_usage() {
   cat <<EOF
-${BOLD}wizard kill${NC} - Kill the wizard session
+${BOLD}broadside kill${NC} - Kill the broadside session
 
 ${BOLD}USAGE${NC}
-  wizard kill [flags]
+  broadside kill [flags]
 
 ${BOLD}FLAGS${NC}
   -y, --yes            Skip confirmation
   -h, --help           Show this help
 
 ${BOLD}EXAMPLES${NC}
-  wizard kill          # Kill with confirmation
-  wizard kill -y       # Kill without confirmation
+  broadside kill          # Kill with confirmation
+  broadside kill -y       # Kill without confirmation
 EOF
 }
 
@@ -33,7 +33,7 @@ cmd_kill() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard kill --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside kill --help' for usage."
         ;;
       *)
         shift
@@ -41,13 +41,13 @@ cmd_kill() {
     esac
   done
 
-  if ! has_wizard_session; then
-    log_info "No wizard session active"
+  if ! has_broadside_session; then
+    log_info "No broadside session active"
     exit 0
   fi
 
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
 
   # Get pane count
   local pane_count

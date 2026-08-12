@@ -49,7 +49,7 @@ export PANE_DIR_ONE="$TMP_DIR/app-one"
 export PANE_DIR_TWO="$TMP_DIR/app-two"
 export PANE_DIR_THREE="$TMP_DIR/app-three"
 export HOME="$TMP_DIR/home"
-export WIZARD_SESSION="wizard-test"
+export BROADSIDE_SESSION="broadside-test"
 
 mkdir -p "$HOME"
 

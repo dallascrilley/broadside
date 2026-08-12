@@ -1,13 +1,13 @@
 #!/bin/bash
-# wizard dispatch - Send unique prompts to each pane
+# broadside dispatch - Send unique prompts to each pane
 
 cmd_dispatch_usage() {
   cat <<EOF
-${BOLD}wizard dispatch${NC} - Send unique prompts to each pane
+${BOLD}broadside dispatch${NC} - Send unique prompts to each pane
 
 ${BOLD}USAGE${NC}
-  wizard dispatch --file <prompts.txt>
-  wizard dispatch --json <map.json>
+  broadside dispatch --file <prompts.txt>
+  broadside dispatch --json <map.json>
 
 ${BOLD}FLAGS${NC}
   --file <file>        Prompts file (line N = pane N)
@@ -36,15 +36,15 @@ ${BOLD}TEMPLATE VARIABLES${NC}
   {{index}}            Pane index (0-based)
 
 ${BOLD}EXAMPLES${NC}
-  wizard dispatch --file prompts.txt
-  wizard dispatch --json tasks.json
-  wizard dispatch --file prompts.txt --template
-  wizard dispatch --json tasks.json --skip-unmatched
+  broadside dispatch --file prompts.txt
+  broadside dispatch --json tasks.json
+  broadside dispatch --file prompts.txt --template
+  broadside dispatch --json tasks.json --skip-unmatched
 
 ${BOLD}NOTES${NC}
   • Temporarily disables pane sync for individual delivery
   • Logs which pane received which prompt (use -v for details)
-  • Use 'wizard status' to monitor progress after dispatching
+  • Use 'broadside status' to monitor progress after dispatching
 EOF
 }
 
@@ -84,7 +84,7 @@ cmd_dispatch() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard dispatch --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside dispatch --help' for usage."
         ;;
       *)
         shift
@@ -94,7 +94,7 @@ cmd_dispatch() {
 
   # Require exactly one input mode
   if [[ -z "$prompt_file" ]] && [[ -z "$json_file" ]]; then
-    die 2 "Must specify --file or --json. Run 'wizard dispatch --help' for usage."
+    die 2 "Must specify --file or --json. Run 'broadside dispatch --help' for usage."
   fi
   if [[ -n "$prompt_file" ]] && [[ -n "$json_file" ]]; then
     die 2 "Cannot use both --file and --json."
@@ -110,9 +110,9 @@ cmd_dispatch() {
   fi
 
   # Require session
-  require_wizard_session
+  require_broadside_session
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
 
   # Get panes
   local panes
@@ -207,7 +207,7 @@ _dispatch_from_file() {
   emit_event_kv "dispatch.sent" "panes" "$sent_count" "total" "$pane_count" "mode" "file"
   log_success "Dispatched prompts to $sent_count panes"
   echo ""
-  echo -e "  ${DIM}Monitor progress:${NC} wizard status --watch"
+  echo -e "  ${DIM}Monitor progress:${NC} broadside status --watch"
 }
 
 _dispatch_from_json() {
@@ -294,5 +294,5 @@ _dispatch_from_json() {
   emit_event_kv "dispatch.sent" "panes" "$sent_count" "total" "$pane_count" "unmatched" "$unmatched_count" "mode" "json"
   log_success "Dispatched prompts to $sent_count panes ($unmatched_count unmatched)"
   echo ""
-  echo -e "  ${DIM}Monitor progress:${NC} wizard status --watch"
+  echo -e "  ${DIM}Monitor progress:${NC} broadside status --watch"
 }

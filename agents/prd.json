@@ -1,5 +1,5 @@
 {
-  "project": "tmux-wizard",
+  "project": "broadside",
   "branchName": "feature/v1-claude-orchestration",
   "description": "CLI for deploying Claude agents across multiple directories simultaneously",
   "vision": "AI-augmented terminal orchestration - deploy Claude instances across your codebase in parallel",
@@ -12,7 +12,7 @@
     {
       "id": "US-001",
       "title": "CLI scaffolding with argument parsing",
-      "description": "As a user, I want a proper CLI interface so I can invoke wizard commands with flags and options.",
+      "description": "As a user, I want a proper CLI interface so I can invoke broadside commands with flags and options.",
       "acceptanceCriteria": [
         "Refactor from bash to executable CLI (bash or consider compiled)",
         "Support subcommands: launch, broadcast, capture, recipe",
@@ -30,13 +30,13 @@
       "title": "Multi-pane launch with Claude",
       "description": "As a user, I want to spawn Claude CLI instances in multiple directories so I can work on many projects at once.",
       "acceptanceCriteria": [
-        "Command: wizard launch [directory] [--pattern glob]",
+        "Command: broadside launch [directory] [--pattern glob]",
         "Spawn tmux pane per matching subdirectory",
         "Each pane runs 'claude' in that directory",
         "Default to current directory subdirs",
         "Support glob patterns: --pattern 'packages/*'",
         "Configurable max panes (default 6)",
-        "Session named: wizard-{parent-dir}",
+        "Session named: broadside-{parent-dir}",
         "Auto-attach to session after creation"
       ],
       "priority": 2,
@@ -63,10 +63,10 @@
       "title": "Prompt broadcast",
       "description": "As a user, I want to send the same prompt to all Claude instances so I can run bulk operations.",
       "acceptanceCriteria": [
-        "Command: wizard broadcast 'prompt here'",
-        "Send prompt to all panes in current wizard session",
+        "Command: broadside broadcast 'prompt here'",
+        "Send prompt to all panes in current broadside session",
         "Support reading prompt from file: --file prompt.txt",
-        "Support stdin pipe: echo 'prompt' | wizard broadcast",
+        "Support stdin pipe: echo 'prompt' | broadside broadcast",
         "Confirm before sending (--yes to skip)",
         "Show which panes received the prompt"
       ],
@@ -79,10 +79,10 @@
       "title": "Output capture",
       "description": "As a user, I want to capture what Claude generated in each pane so I can review results.",
       "acceptanceCriteria": [
-        "Command: wizard capture [--output dir]",
+        "Command: broadside capture [--output dir]",
         "Capture each pane's scrollback buffer",
         "Save to: {output}/{pane-directory}.txt",
-        "Default output dir: ./wizard-output/{timestamp}",
+        "Default output dir: ./broadside-output/{timestamp}",
         "Include pane metadata (directory, model, time)",
         "Option to capture continuously: --watch"
       ],
@@ -95,12 +95,12 @@
       "title": "Progress monitoring",
       "description": "As a user, I want to see which Claude instances are done vs still working so I know when to proceed.",
       "acceptanceCriteria": [
-        "Command: wizard status",
+        "Command: broadside status",
         "Show table: pane | directory | status (idle/busy) | last activity",
         "Detect idle vs busy via pane activity",
-        "Option for live updating: wizard status --watch",
+        "Option for live updating: broadside status --watch",
         "Exit code 0 when all idle, 1 when any busy",
-        "Support in scripts: wizard wait (blocks until all idle)"
+        "Support in scripts: broadside wait (blocks until all idle)"
       ],
       "priority": 6,
       "passes": false,
@@ -111,11 +111,11 @@
       "title": "Saved recipes",
       "description": "As a user, I want to save and replay workflows so I can repeat common operations.",
       "acceptanceCriteria": [
-        "Command: wizard recipe save <name>",
-        "Command: wizard recipe run <name>",
-        "Command: wizard recipe list",
+        "Command: broadside recipe save <name>",
+        "Command: broadside recipe run <name>",
+        "Command: broadside recipe list",
         "Recipe stores: directory pattern, model, initial prompt",
-        "Recipes saved to: ~/.config/tmux-wizard/recipes/",
+        "Recipes saved to: ~/.config/broadside/recipes/",
         "Recipe format: YAML for human editing",
         "Built-in recipes: readme-check, dep-audit, git-status"
       ],
@@ -128,7 +128,7 @@
       "title": "Result aggregation",
       "description": "As a user, I want to combine outputs from all panes into a summary so I can see the big picture.",
       "acceptanceCriteria": [
-        "Command: wizard aggregate [--format summary|diff|concat]",
+        "Command: broadside aggregate [--format summary|diff|concat]",
         "Summary mode: use Claude to summarize all outputs",
         "Diff mode: show differences between pane outputs",
         "Concat mode: simple concatenation with headers",

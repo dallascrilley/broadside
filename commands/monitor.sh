@@ -1,12 +1,12 @@
 #!/bin/bash
-# wizard monitor - Live TUI dashboard for wizard panes
+# broadside monitor - Live TUI dashboard for broadside panes
 
 cmd_monitor_usage() {
   cat <<EOF
-${BOLD}wizard monitor${NC} - Live dashboard showing all wizard panes
+${BOLD}broadside monitor${NC} - Live dashboard showing all broadside panes
 
 ${BOLD}USAGE${NC}
-  wizard monitor [flags]
+  broadside monitor [flags]
 
 ${BOLD}FLAGS${NC}
   -i, --interval SEC   Refresh interval in seconds (default: 1)
@@ -19,8 +19,8 @@ ${BOLD}COLUMNS${NC}
   Last Output  Most recent output line
 
 ${BOLD}EXAMPLES${NC}
-  wizard monitor           # Start dashboard with 1s refresh
-  wizard monitor -i 2      # Refresh every 2 seconds
+  broadside monitor           # Start dashboard with 1s refresh
+  broadside monitor -i 2      # Refresh every 2 seconds
 
 Press Ctrl+C to exit.
 EOF
@@ -50,7 +50,7 @@ render_dashboard() {
   [[ $output_width -lt 20 ]] && output_width=20
 
   # Header
-  echo -e "${BOLD}tmux-wizard Monitor${NC} - ${DIM}$session${NC}"
+  echo -e "${BOLD}broadside Monitor${NC} - ${DIM}$session${NC}"
   echo -e "${DIM}Press Ctrl+C to exit${NC}"
   echo ""
 
@@ -119,7 +119,7 @@ cmd_monitor() {
         shift 2
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard monitor --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside monitor --help' for usage."
         ;;
       *)
         shift
@@ -127,9 +127,9 @@ cmd_monitor() {
     esac
   done
 
-  require_wizard_session
+  require_broadside_session
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
 
   # Clean exit on Ctrl+C
   trap 'echo ""; log_info "Monitor stopped"; exit 0' INT TERM

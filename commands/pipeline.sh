@@ -1,13 +1,13 @@
 #!/bin/bash
-# wizard pipeline - Chain launch->broadcast->wait->capture->aggregate
+# broadside pipeline - Chain launch->broadcast->wait->capture->aggregate
 
 cmd_pipeline_usage() {
   cat <<EOF
-${BOLD}wizard pipeline${NC} - Run a complete workflow in one command
+${BOLD}broadside pipeline${NC} - Run a complete workflow in one command
 
 ${BOLD}USAGE${NC}
-  wizard pipeline [flags] <dirs...>
-  wizard pipeline status
+  broadside pipeline [flags] <dirs...>
+  broadside pipeline status
 
 ${BOLD}FLAGS${NC}
   --prompt <text>        Prompt to broadcast (required unless --prompt-file)
@@ -15,7 +15,7 @@ ${BOLD}FLAGS${NC}
   --template             Expand template variables in prompt
   --aggregate <format>   Aggregate results: summary, diff, concat (optional)
   --timeout <sec>        Max seconds to wait for idle (default: 300)
-  --output <dir>         Capture output directory (default: ./wizard-output/<ts>)
+  --output <dir>         Capture output directory (default: ./broadside-output/<ts>)
   --on-error <mode>      Error handling: abort, continue (default: abort)
   --retries <n>          Retry failed pane operations up to n times (backoff: 1s, 2s, 4s)
   --on-complete <cmd>    Run shell command after pipeline completes
@@ -30,12 +30,12 @@ ${BOLD}FLAGS${NC}
   -h, --help             Show this help
 
 ${BOLD}EXAMPLES${NC}
-  wizard pipeline --prompt "Run tests" ~/projects/*
-  wizard pipeline --prompt "Check for security issues" --aggregate summary
-  wizard pipeline --prompt-file audit.txt --timeout 600 --output ./results
-  wizard pipeline --template --prompt "Fix tests in {{basename}}" ~/repos/*
-  wizard pipeline --prompt "Create README" --on-error continue --aggregate diff
-  wizard pipeline --prompt "Run tests" --on-complete "curl -X POST https://hooks.example.com"
+  broadside pipeline --prompt "Run tests" ~/projects/*
+  broadside pipeline --prompt "Check for security issues" --aggregate summary
+  broadside pipeline --prompt-file audit.txt --timeout 600 --output ./results
+  broadside pipeline --template --prompt "Fix tests in {{basename}}" ~/repos/*
+  broadside pipeline --prompt "Create README" --on-error continue --aggregate diff
+  broadside pipeline --prompt "Run tests" --on-complete "curl -X POST https://hooks.example.com"
 
 ${BOLD}PIPELINE STEPS${NC}
   1. Launch panes in target directories
@@ -56,11 +56,11 @@ cmd_pipeline_status() {
         shift
         ;;
       -h|--help)
-        echo "Usage: wizard pipeline status [--json]"
+        echo "Usage: broadside pipeline status [--json]"
         exit 0
         ;;
       *)
-        die 2 "Unknown flag: $1. Run 'wizard pipeline status --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside pipeline status --help' for usage."
         ;;
     esac
   done
@@ -106,7 +106,7 @@ cmd_pipeline() {
   local on_error="abort"
   local retries=0
   local keep_session=false
-  local on_complete="${WIZARD_ON_COMPLETE:-}"
+  local on_complete="${BROADSIDE_ON_COMPLETE:-}"
 
   # Launch passthrough args
   local launch_args=("--no-attach")
@@ -196,7 +196,7 @@ cmd_pipeline() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard pipeline --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside pipeline --help' for usage."
         ;;
       *)
         target_dirs+=("$1")
@@ -225,19 +225,19 @@ cmd_pipeline() {
     launch_args+=("${target_dirs[0]}")
   fi
 
-  local wizard_cmd=("$SCRIPT_DIR/wizard")
-  [[ "$VERBOSE" == "true" ]] && wizard_cmd+=("-v")
-  [[ "$QUIET" == "true" ]] && wizard_cmd+=("-q")
-  [[ "$DRY_RUN" == "true" ]] && wizard_cmd+=("--dry-run")
-  [[ "$WIZARD_EVENTS_ENABLED" != "true" ]] && wizard_cmd+=("--events-off")
-  [[ -n "${WIZARD_SESSION:-}" ]] && wizard_cmd+=("--session" "$WIZARD_SESSION")
+  local broadside_cmd=("$SCRIPT_DIR/broadside")
+  [[ "$VERBOSE" == "true" ]] && broadside_cmd+=("-v")
+  [[ "$QUIET" == "true" ]] && broadside_cmd+=("-q")
+  [[ "$DRY_RUN" == "true" ]] && broadside_cmd+=("--dry-run")
+  [[ "$BROADSIDE_EVENTS_ENABLED" != "true" ]] && broadside_cmd+=("--events-off")
+  [[ -n "${BROADSIDE_SESSION:-}" ]] && broadside_cmd+=("--session" "$BROADSIDE_SESSION")
   if [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-}" != "dumb" ]] && \
      [[ -z "$RED" && -z "$GREEN" && -z "$BLUE" ]]; then
-    wizard_cmd+=("--no-color")
+    broadside_cmd+=("--no-color")
   fi
 
-  _run_wizard() {
-    "${wizard_cmd[@]}" "$@"
+  _run_broadside() {
+    "${broadside_cmd[@]}" "$@"
   }
 
   emit_event_kv "pipeline.started" "timeout" "$timeout" "on_error" "$on_error"
@@ -263,13 +263,13 @@ cmd_pipeline() {
 
   # Step 1: Launch
   _pipeline_step "Launching panes..."
-  if ! _run_wizard launch "${launch_args[@]}" 2>&1; then
+  if ! _run_broadside launch "${launch_args[@]}" 2>&1; then
     _pipeline_fail "launch" "Failed to create session"
     return 1
   fi
 
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
   [[ -n "$session" ]] || { _pipeline_fail "launch" "No session found after launch"; return 1; }
 
   # Step 2: Broadcast
@@ -278,13 +278,13 @@ cmd_pipeline() {
   [[ "$template_mode" == "true" ]] && broadcast_args+=("--template")
   [[ "$retries" -gt 0 ]] && broadcast_args+=("--retries" "$retries")
   broadcast_args+=("$prompt")
-  if ! _run_wizard broadcast "${broadcast_args[@]}" 2>&1; then
+  if ! _run_broadside broadcast "${broadcast_args[@]}" 2>&1; then
     _pipeline_fail "broadcast" "Failed to send prompt"
   fi
 
   # Step 3: Wait
   _pipeline_step "Waiting for panes to become idle (timeout: ${timeout}s)..."
-  if ! _run_wizard wait --timeout "$timeout" 2>&1; then
+  if ! _run_broadside wait --timeout "$timeout" 2>&1; then
     _pipeline_fail "wait" "Timeout or panes did not become idle"
   fi
 
@@ -295,13 +295,13 @@ cmd_pipeline() {
     capture_args+=("--output" "$output_dir")
   fi
   [[ "$retries" -gt 0 ]] && capture_args+=("--retries" "$retries")
-  if ! _run_wizard capture "${capture_args[@]}" 2>&1; then
+  if ! _run_broadside capture "${capture_args[@]}" 2>&1; then
     _pipeline_fail "capture" "Failed to capture output"
   fi
 
   # Resolve actual output dir (capture creates timestamped subdir)
   if [[ -z "$output_dir" ]]; then
-    output_dir=$(find ./wizard-output -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r | head -1)
+    output_dir=$(find ./broadside-output -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r | head -1)
   fi
 
   # Step 5: Aggregate (optional)
@@ -317,7 +317,7 @@ cmd_pipeline() {
         [[ -n "$output_dir" ]] && agg_args+=("--input" "$output_dir")
       }
     fi
-    if ! _run_wizard aggregate "${agg_args[@]}" 2>&1; then
+    if ! _run_broadside aggregate "${agg_args[@]}" 2>&1; then
       _pipeline_fail "aggregate" "Failed to aggregate output"
     fi
   fi
@@ -329,7 +329,7 @@ cmd_pipeline() {
   # Step 6: Kill session (unless --keep-session)
   if [[ "$keep_session" != "true" ]]; then
     _pipeline_step "Cleaning up session..."
-    _run_wizard kill -y 2>&1 || true
+    _run_broadside kill -y 2>&1 || true
   fi
 
   emit_event_kv "pipeline.completed" "steps" "$step_num" "output_dir" "${output_dir:-none}"

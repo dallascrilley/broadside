@@ -1,4 +1,4 @@
-# Wizard Recipe: git-status
+# Broadside Recipe: git-status
 # Check git status across all projects
 
 name: git-status

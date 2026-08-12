@@ -1,12 +1,12 @@
 #!/bin/bash
-# wizard escalations - List and view escalations
+# broadside escalations - List and view escalations
 
 cmd_escalations_usage() {
   cat <<EOF
-${BOLD}wizard escalations${NC} - List and view escalations
+${BOLD}broadside escalations${NC} - List and view escalations
 
 ${BOLD}USAGE${NC}
-  wizard escalations [list|show] [args]
+  broadside escalations [list|show] [args]
 
 ${BOLD}FLAGS${NC}
   --last <n>           Limit list to N entries (default: 10)
@@ -29,7 +29,7 @@ cmd_escalations_list() {
         exit 0
         ;;
       *)
-        die 2 "Unknown flag: $1. Run 'wizard escalations --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside escalations --help' for usage."
         ;;
     esac
   done
@@ -54,7 +54,7 @@ cmd_escalations_show() {
           file="$1"
           shift
         else
-          die 2 "Unknown flag: $1. Run 'wizard escalations --help' for usage."
+          die 2 "Unknown flag: $1. Run 'broadside escalations --help' for usage."
         fi
         ;;
     esac
@@ -87,7 +87,7 @@ cmd_escalations() {
       cmd_escalations_show "$@"
       ;;
     *)
-      die 2 "Unknown escalations command: $subcmd. Run 'wizard escalations --help' for usage."
+      die 2 "Unknown escalations command: $subcmd. Run 'broadside escalations --help' for usage."
       ;;
   esac
 }

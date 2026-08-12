@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-tmux-wizard is a CLI for deploying AI agent instances across multiple directories simultaneously. It supports multiple AI providers (Claude, Codex, Gemini, OpenCode) and every feature must serve an AI-powered use case.
+Broadside is a CLI for deploying AI agent instances across multiple directories simultaneously. It supports multiple AI providers (Claude, Codex, Gemini, OpenCode) and every feature must serve an AI-powered use case.
 
 **Core constraint:** At least one AI CLI must be installed (claude, codex, gemini, or opencode).
 
@@ -13,7 +13,7 @@ tmux-wizard is a CLI for deploying AI agent instances across multiple directorie
 ## Architecture
 
 ```
-wizard (main entry)
+broadside (main entry)
 ├── lib/common.sh       # Shared utilities, colors, logging, session helpers, event logging
 └── commands/           # One file per subcommand
     ├── launch.sh       # Spawns tmux panes with AI provider
@@ -31,26 +31,26 @@ wizard (main entry)
     ├── report.sh       # Generate HTML diff reports
     ├── cleanup.sh      # Remove merged worktrees and branches
     ├── events.sh       # View structured event log
-    └── kill.sh         # Kills wizard session
+    └── kill.sh         # Kills broadside session
 ```
 
 Each command file exports a `cmd_<name>` function and `cmd_<name>_usage` for help text. Commands source `lib/common.sh` for shared functionality.
 
-**Session state** is stored in `~/.config/tmux-wizard/current-session.json` after launch.
+**Session state** is stored in `~/.config/broadside/current-session.json` after launch.
 
-**Event log** is stored in `~/.config/tmux-wizard/events.jsonl` (structured JSONL format).
+**Event log** is stored in `~/.config/broadside/events.jsonl` (structured JSONL format).
 
-**Recipes** are YAML files in `~/.config/tmux-wizard/recipes/` or `./recipes/` for built-ins.
+**Recipes** are YAML files in `~/.config/broadside/recipes/` or `./recipes/` for built-ins.
 
 ## Development Commands
 
 ```bash
 # Test the CLI locally (without install)
-./wizard --help
-./wizard launch --help
+./broadside --help
+./broadside launch --help
 
 # Run shellcheck on all scripts
-shellcheck wizard lib/common.sh commands/*.sh
+shellcheck broadside lib/common.sh commands/*.sh
 
 # Install to ~/.local/bin
 ./install.sh
@@ -58,13 +58,13 @@ shellcheck wizard lib/common.sh commands/*.sh
 
 ## Key Patterns
 
-- **tmux session naming:** Sessions are prefixed `wizard-` followed by the parent directory name
+- **tmux session naming:** Sessions are prefixed `broadside-` followed by the parent directory name
 - **Synchronized panes:** Enabled by default so broadcast reaches all panes
 - **Idle detection:** Checks pane scrollback for prompt indicators (`>`, `$`, `Human:`)
 - **Model flag:** Passed to AI CLI as `--model {model}` (haiku/sonnet/opus for Claude)
 - **Provider flag:** Select AI provider with `--claude`, `--codex`, `--gemini`, or `--opencode`
 - **Retry with backoff:** Commands support `--retries N` for automatic retry with exponential backoff
-- **Event logging:** All operations logged to `~/.config/tmux-wizard/events.jsonl` unless `--events-off`
+- **Event logging:** All operations logged to `~/.config/broadside/events.jsonl` unless `--events-off`
 
 ## Exit Codes
 
@@ -74,7 +74,7 @@ shellcheck wizard lib/common.sh commands/*.sh
 | 1    | General error             |
 | 2    | Invalid usage             |
 | 3    | Provider CLI not found    |
-| 4    | No wizard session active  |
+| 4    | No broadside session active  |
 | 5    | Timeout waiting for panes |
 
 ## Testing

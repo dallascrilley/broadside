@@ -2,11 +2,11 @@
 
 **Date:** 2026-01-15
 **Status:** Approved
-**GitHub Issue:** [#13 - FEAT-006: Visual Diff Reports](https://github.com/dallascrilley/tmux-wizard/issues/13)
+**GitHub Issue:** [#13 - FEAT-006: Visual Diff Reports](https://github.com/dallascrilley/broadside/issues/13)
 
 ## Overview
 
-New `wizard report` command that generates an HTML report showing git diffs across all managed repositories for rapid review of AI-generated changes.
+New `broadside report` command that generates an HTML report showing git diffs across all managed repositories for rapid review of AI-generated changes.
 
 ## Decisions
 
@@ -14,7 +14,7 @@ New `wizard report` command that generates an HTML report showing git diffs acro
 | ------------------- | ---------------------------------- | ---------------------------------------------------- |
 | Diff scope          | `git diff HEAD`                    | Captures staged + unstaged; no state tracking needed |
 | Syntax highlighting | Inline CSS                         | Works offline, zero dependencies                     |
-| Output location     | `./wizard-report-<timestamp>.html` | Follows capture.sh pattern                           |
+| Output location     | `./broadside-report-<timestamp>.html` | Follows capture.sh pattern                           |
 | Browser open        | `open` on macOS                    | Auto-open for immediate review                       |
 
 ## Architecture
@@ -29,7 +29,7 @@ New `wizard report` command that generates an HTML report showing git diffs acro
 3. Generate HTML with:
    - Summary table (files changed, +/- per repo)
    - Per-repo diff sections with CSS highlighting
-4. Write to ./wizard-report-<timestamp>.html
+4. Write to ./broadside-report-<timestamp>.html
 5. Open in default browser
 ```
 
@@ -39,7 +39,7 @@ New `wizard report` command that generates an HTML report showing git diffs acro
 <!DOCTYPE html>
 <html>
   <head>
-    <title>Wizard Diff Report</title>
+    <title>Broadside Diff Report</title>
     <style>
       /* Inline CSS for diff highlighting */
       body {
@@ -90,7 +90,7 @@ New `wizard report` command that generates an HTML report showing git diffs acro
     </style>
   </head>
   <body>
-    <h1>Wizard Diff Report</h1>
+    <h1>Broadside Diff Report</h1>
     <p class="meta">Generated: {timestamp} | Session: {session}</p>
 
     <div class="summary">
@@ -123,18 +123,18 @@ esac
 ## Command Interface
 
 ```
-wizard report [flags]
+broadside report [flags]
 
 FLAGS:
-  -o, --output <file>   Output file (default: ./wizard-report-<timestamp>.html)
+  -o, --output <file>   Output file (default: ./broadside-report-<timestamp>.html)
   --no-open             Don't open in browser
   --json                Output summary as JSON instead of HTML
   -h, --help            Show help
 
 EXAMPLES:
-  wizard report                    # Generate and open HTML report
-  wizard report -o ./review.html   # Custom output path
-  wizard report --no-open          # Generate without opening
+  broadside report                    # Generate and open HTML report
+  broadside report -o ./review.html   # Custom output path
+  broadside report --no-open          # Generate without opening
 ```
 
 ## Files to Create/Modify
@@ -142,11 +142,11 @@ EXAMPLES:
 | File                 | Change                     |
 | -------------------- | -------------------------- |
 | `commands/report.sh` | New - main implementation  |
-| `wizard`             | Add report command routing |
+| `broadside`             | Add report command routing |
 
 ## Acceptance Criteria
 
-- [ ] `wizard report` generates timestamped HTML file
+- [ ] `broadside report` generates timestamped HTML file
 - [ ] Report shows summary table with per-repo stats
 - [ ] Each repo section shows full diff with syntax highlighting
 - [ ] Zero changes shows "All clean" message

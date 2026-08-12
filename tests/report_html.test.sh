@@ -20,9 +20,9 @@ chmod +x "$BIN_DIR/tmux"
 
 export PATH="$BIN_DIR:$PATH"
 export HOME="$TMP_DIR/home"
-export WIZARD_SESSION="wizard-test"
+export BROADSIDE_SESSION="broadside-test"
 export NO_COLOR=1
-mkdir -p "$HOME/.config/tmux-wizard"
+mkdir -p "$HOME/.config/broadside"
 
 # shellcheck source=../lib/common.sh
 source "$ROOT_DIR/lib/common.sh"
@@ -70,16 +70,16 @@ if [[ "$RESULT" != "" ]]; then
 fi
 
 # Test 3: generate_html_header produces valid HTML structure
-HEADER=$(generate_html_header "wizard-test" "2026-01-15 10:00:00")
+HEADER=$(generate_html_header "broadside-test" "2026-01-15 10:00:00")
 if ! echo "$HEADER" | grep -q "<!DOCTYPE html>"; then
   echo "FAIL: HTML header missing DOCTYPE"
   ERRORS=$((ERRORS + 1))
 fi
-if ! echo "$HEADER" | grep -q "wizard-test"; then
+if ! echo "$HEADER" | grep -q "broadside-test"; then
   echo "FAIL: HTML header missing session name"
   ERRORS=$((ERRORS + 1))
 fi
-if ! echo "$HEADER" | grep -q "Wizard Diff Report"; then
+if ! echo "$HEADER" | grep -q "Broadside Diff Report"; then
   echo "FAIL: HTML header missing title"
   ERRORS=$((ERRORS + 1))
 fi
@@ -105,9 +105,9 @@ echo "hello" > "$REPO_DIR/file.txt"
 git add "$REPO_DIR/file.txt"
 
 # Write session config with the repo
-CONFIG_DIR="$HOME/.config/tmux-wizard"
+CONFIG_DIR="$HOME/.config/broadside"
 cat > "$CONFIG_DIR/current-session.json" <<JSON
-{"session":"wizard-test","directories":["$REPO_DIR"]}
+{"session":"broadside-test","directories":["$REPO_DIR"]}
 JSON
 
 OUTPUT_FILE="$TMP_DIR/report.html"

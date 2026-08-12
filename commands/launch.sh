@@ -1,12 +1,12 @@
 #!/bin/bash
-# wizard launch - Spawn a model provider in directories
+# broadside launch - Spawn a model provider in directories
 
 cmd_launch_usage() {
   cat <<EOF
-${BOLD}wizard launch${NC} - Spawn a model provider in multiple directories
+${BOLD}broadside launch${NC} - Spawn a model provider in multiple directories
 
 ${BOLD}USAGE${NC}
-  wizard launch [directory] [flags]
+  broadside launch [directory] [flags]
 
 ${BOLD}ARGS${NC}
   directory             Base directory (default: current directory)
@@ -19,7 +19,7 @@ ${BOLD}FLAGS${NC}
   --opencode            Use OpenCode provider
   --panes-only          Create panes only (no agents started)
   --no-agents           Alias for --panes-only
-  --max <n>             Maximum panes (default: 8, or WIZARD_MAX_PANES)
+  --max <n>             Maximum panes (default: 8, or BROADSIDE_MAX_PANES)
   --no-sync             Don't enable synchronized panes
   --no-attach           Don't attach to session after creating
   --filter-has-file <f> Only include dirs with this file (repeatable, AND logic)
@@ -32,21 +32,21 @@ ${BOLD}FLAGS${NC}
   -h, --help            Show this help
 
 ${BOLD}EXAMPLES${NC}
-  wizard launch                              # Subdirs of cwd
-  wizard launch ~/projects                   # Subdirs of ~/projects
-  wizard launch --pattern 'apps/*'           # Only apps/*
-  wizard launch --codex --model gpt-4.1       # Use Codex provider
-  wizard launch --gemini --model gemini-1.5-pro
-  wizard launch --opencode --model opencode-1
-  wizard launch --model opus --max 4         # 4 panes with Opus
-  wizard launch --filter-has-file package.json  # Only JS/TS projects
-  wizard launch --filter-branch main         # Only repos on main branch
-  wizard launch --filter-has-file Cargo.toml --filter-branch dev  # Rust on dev
-  wizard launch --changed                    # Only dirs with changes vs main
-  wizard launch --changed=develop            # Only dirs with changes vs develop
-  wizard launch --changed-uncommitted        # Only dirs with uncommitted changes
-  wizard launch -i                           # Interactive directory selection
-  wizard launch -i --filter-has-file .git    # Interactive, pre-filtered to git repos
+  broadside launch                              # Subdirs of cwd
+  broadside launch ~/projects                   # Subdirs of ~/projects
+  broadside launch --pattern 'apps/*'           # Only apps/*
+  broadside launch --codex --model gpt-4.1       # Use Codex provider
+  broadside launch --gemini --model gemini-1.5-pro
+  broadside launch --opencode --model opencode-1
+  broadside launch --model opus --max 4         # 4 panes with Opus
+  broadside launch --filter-has-file package.json  # Only JS/TS projects
+  broadside launch --filter-branch main         # Only repos on main branch
+  broadside launch --filter-has-file Cargo.toml --filter-branch dev  # Rust on dev
+  broadside launch --changed                    # Only dirs with changes vs main
+  broadside launch --changed=develop            # Only dirs with changes vs develop
+  broadside launch --changed-uncommitted        # Only dirs with uncommitted changes
+  broadside launch -i                           # Interactive directory selection
+  broadside launch -i --filter-has-file .git    # Interactive, pre-filtered to git repos
 
 ${BOLD}MODELS${NC}
   For provider=claude: haiku, sonnet, opus
@@ -165,7 +165,7 @@ cmd_launch() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard launch --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside launch --help' for usage."
         ;;
       *)
         target_dir="$1"
@@ -191,7 +191,7 @@ cmd_launch() {
     provider="shell"
     model=""
   else
-    if [[ "$provider" != "claude" ]] && [[ "$model_override" != "true" ]] && [[ -z "${WIZARD_MODEL:-}" ]]; then
+    if [[ "$provider" != "claude" ]] && [[ "$model_override" != "true" ]] && [[ -z "${BROADSIDE_MODEL:-}" ]]; then
       die 2 "Model required for provider '$provider'. Provide --model <name>."
     fi
 
@@ -306,8 +306,8 @@ cmd_launch() {
 
   # Session name
   local session_name=""
-  if [[ -n "${WIZARD_SESSION:-}" ]]; then
-    session_name="$WIZARD_SESSION"
+  if [[ -n "${BROADSIDE_SESSION:-}" ]]; then
+    session_name="$BROADSIDE_SESSION"
   else
     local base_name
     base_name=$(basename "$target_dir")
@@ -406,7 +406,7 @@ EOF
 
   if $attach; then
     log_info "Attaching to session..."
-    echo -e "  ${DIM}Tip: Use 'wizard broadcast \"your prompt\"' to send to all panes${NC}"
+    echo -e "  ${DIM}Tip: Use 'broadside broadcast \"your prompt\"' to send to all panes${NC}"
     echo ""
     sleep 1
     tmux_attach_or_switch "$session_name"

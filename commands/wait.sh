@@ -1,12 +1,12 @@
 #!/bin/bash
-# wizard wait - Block until all panes are idle
+# broadside wait - Block until all panes are idle
 
 cmd_wait_usage() {
   cat <<EOF
-${BOLD}wizard wait${NC} - Block until all Claude panes are idle
+${BOLD}broadside wait${NC} - Block until all Claude panes are idle
 
 ${BOLD}USAGE${NC}
-  wizard wait [flags]
+  broadside wait [flags]
 
 ${BOLD}FLAGS${NC}
   -t, --timeout <sec>  Timeout in seconds (default: 0 = no timeout)
@@ -20,19 +20,19 @@ ${BOLD}EXIT CODES${NC}
   5    Timeout reached while panes still busy
 
 ${BOLD}EXAMPLES${NC}
-  wizard wait                        # Wait indefinitely
-  wizard wait --timeout 300          # Wait up to 5 minutes
-  wizard wait && wizard capture      # Wait then capture
-  wizard wait --on-complete "echo done"  # Run callback when idle
+  broadside wait                        # Wait indefinitely
+  broadside wait --timeout 300          # Wait up to 5 minutes
+  broadside wait && broadside capture      # Wait then capture
+  broadside wait --on-complete "echo done"  # Run callback when idle
 
 ${BOLD}SCRIPTING${NC}
   Use in scripts to synchronize after broadcast:
 
-    wizard launch --model haiku
-    wizard broadcast "Generate README"
-    wizard wait --timeout 600
-    wizard capture
-    wizard aggregate --format summary
+    broadside launch --model haiku
+    broadside broadcast "Generate README"
+    broadside wait --timeout 600
+    broadside capture
+    broadside aggregate --format summary
 EOF
 }
 
@@ -41,7 +41,7 @@ EOF
 cmd_wait() {
   local timeout=0
   local poll_interval=3
-  local on_complete="${WIZARD_ON_COMPLETE:-}"
+  local on_complete="${BROADSIDE_ON_COMPLETE:-}"
   local error_patterns=()
 
   # Parse flags
@@ -70,7 +70,7 @@ cmd_wait() {
         shift 2
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard wait --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside wait --help' for usage."
         ;;
       *)
         shift
@@ -78,9 +78,9 @@ cmd_wait() {
     esac
   done
 
-  require_wizard_session
+  require_broadside_session
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
 
   local start_time
   start_time=$(date +%s)
@@ -93,8 +93,8 @@ cmd_wait() {
   local session_start_epoch
   session_start_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%SZ" "$session_start" +%s 2>/dev/null || date -d "$session_start" +%s 2>/dev/null || echo "$start_time")
 
-  if [[ ${#error_patterns[@]} -eq 0 && -n "${WIZARD_ERROR_PATTERNS:-}" ]]; then
-    error_patterns+=("${WIZARD_ERROR_PATTERNS}")
+  if [[ ${#error_patterns[@]} -eq 0 && -n "${BROADSIDE_ERROR_PATTERNS:-}" ]]; then
+    error_patterns+=("${BROADSIDE_ERROR_PATTERNS}")
   fi
   local error_regex=""
   if [[ ${#error_patterns[@]} -gt 0 ]]; then
@@ -163,7 +163,7 @@ cmd_wait() {
           escalated_panes="${escalated_panes}${pane_id}|"
           echo ""
           log_error "Escalation detected in pane $pane_id. Saved: $file"
-          escalations_notify "tmux-wizard escalation" "Pane $pane_id in $pane_path"
+          escalations_notify "broadside escalation" "Pane $pane_id in $pane_path"
         fi
       fi
     done <<< "$pane_ids"

@@ -1,4 +1,4 @@
-# Wizard Recipe: dep-audit
+# Broadside Recipe: dep-audit
 # Audit dependencies for security and updates
 
 name: dep-audit

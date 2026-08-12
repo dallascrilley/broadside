@@ -1,12 +1,12 @@
 #!/bin/bash
-# Install tmux-wizard
+# Install broadside
 
 set -e
 
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "Installing tmux-wizard..."
+echo "Installing broadside..."
 echo ""
 
 # Check dependencies
@@ -40,10 +40,10 @@ echo "  ✓ jq"
 mkdir -p "$INSTALL_DIR"
 
 # Create symlink
-ln -sf "$REPO_DIR/wizard" "$INSTALL_DIR/wizard"
+ln -sf "$REPO_DIR/broadside" "$INSTALL_DIR/broadside"
 
 # Copy built-in recipes to config
-RECIPES_DIR="$HOME/.config/tmux-wizard/recipes"
+RECIPES_DIR="$HOME/.config/broadside/recipes"
 mkdir -p "$RECIPES_DIR"
 
 for recipe in "$REPO_DIR/recipes"/*.yaml; do
@@ -57,14 +57,14 @@ for recipe in "$REPO_DIR/recipes"/*.yaml; do
 done
 
 echo ""
-echo "✓ Installed to: $INSTALL_DIR/wizard"
+echo "✓ Installed to: $INSTALL_DIR/broadside"
 echo ""
 
 # Install shell completions
 echo "Shell completions available:"
-echo "  bash: eval \"\$(wizard completion bash)\""
-echo "  zsh:  eval \"\$(wizard completion zsh)\""
-echo "  fish: wizard completion fish | source"
+echo "  bash: eval \"\$(broadside completion bash)\""
+echo "  zsh:  eval \"\$(broadside completion zsh)\""
+echo "  fish: broadside completion fish | source"
 echo ""
 
 # Check if install dir is in PATH
@@ -80,11 +80,11 @@ fi
 echo "Quick start:"
 echo ""
 echo "  cd ~/projects"
-echo "  wizard launch --model haiku"
-echo "  wizard broadcast \"Check for README.md\""
+echo "  broadside launch --model haiku"
+echo "  broadside broadcast \"Check for README.md\""
 echo ""
 echo "Or run a built-in recipe:"
 echo ""
-echo "  wizard recipe list"
-echo "  wizard recipe run readme-check"
+echo "  broadside recipe list"
+echo "  broadside recipe run readme-check"
 echo ""

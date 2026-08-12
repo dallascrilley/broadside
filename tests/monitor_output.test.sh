@@ -43,7 +43,7 @@ export PATH="$BIN_DIR:$PATH"
 export HOME="$TMP_DIR/home"
 export PANE_DIR_ONE="$TMP_DIR/app-one"
 export PANE_DIR_TWO="$TMP_DIR/app-two"
-export WIZARD_SESSION="wizard-test"
+export BROADSIDE_SESSION="broadside-test"
 export NO_COLOR=1
 mkdir -p "$HOME" "$PANE_DIR_ONE" "$PANE_DIR_TWO"
 

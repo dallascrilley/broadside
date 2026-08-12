@@ -1,13 +1,13 @@
 #!/bin/bash
-# wizard msg - Simple file-based message bus
+# broadside msg - Simple file-based message bus
 
 cmd_msg_usage() {
   cat <<EOF
-${BOLD}wizard msg${NC} - Publish and subscribe to message topics
+${BOLD}broadside msg${NC} - Publish and subscribe to message topics
 
 ${BOLD}USAGE${NC}
-  wizard msg publish --topic <name> --text <message>
-  wizard msg subscribe --topic <name>
+  broadside msg publish --topic <name> --text <message>
+  broadside msg subscribe --topic <name>
 
 ${BOLD}COMMANDS${NC}
   publish              Publish a message to a topic
@@ -20,14 +20,14 @@ ${BOLD}FLAGS${NC}
   -h, --help           Show this help
 
 ${BOLD}NOTES${NC}
-  • Messages are stored in: ~/.config/tmux-wizard/message-bus/<topic>/
-  • TTL can be set via WIZARD_MSG_TTL_SECONDS
+  • Messages are stored in: ~/.config/broadside/message-bus/<topic>/
+  • TTL can be set via BROADSIDE_MSG_TTL_SECONDS
   • Sender defaults to TMUX_PANE or "manual" when outside tmux
 EOF
 }
 
 _msg_default_ttl() {
-  echo "${WIZARD_MSG_TTL_SECONDS:-86400}"
+  echo "${BROADSIDE_MSG_TTL_SECONDS:-86400}"
 }
 
 _msg_topic_valid() {
@@ -39,7 +39,7 @@ _msg_topic_valid() {
 }
 
 _msg_sender_id() {
-  local sender="${WIZARD_MSG_SENDER:-${TMUX_PANE:-manual}}"
+  local sender="${BROADSIDE_MSG_SENDER:-${TMUX_PANE:-manual}}"
   sender="${sender#%}"
   sender="$(echo "$sender" | tr -cd '[:alnum:]_-')"
   [[ -n "$sender" ]] || sender="manual"
@@ -104,13 +104,13 @@ cmd_msg_publish() {
         exit 0
         ;;
       *)
-        die 2 "Unknown flag: $1. Run 'wizard msg --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside msg --help' for usage."
         ;;
     esac
   done
 
   if [[ -z "$topic" ]]; then
-    die 2 "Missing --topic. Run 'wizard msg --help' for usage."
+    die 2 "Missing --topic. Run 'broadside msg --help' for usage."
   fi
   if ! _msg_topic_valid "$topic"; then
     die 2 "Invalid topic: $topic. Use discoveries|errors|requests|completions."
@@ -121,7 +121,7 @@ cmd_msg_publish() {
   fi
 
   if [[ -z "$text" ]]; then
-    die 2 "Missing --text. Run 'wizard msg --help' for usage."
+    die 2 "Missing --text. Run 'broadside msg --help' for usage."
   fi
 
   ensure_config_dir
@@ -161,13 +161,13 @@ cmd_msg_subscribe() {
         exit 0
         ;;
       *)
-        die 2 "Unknown flag: $1. Run 'wizard msg --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside msg --help' for usage."
         ;;
     esac
   done
 
   if [[ -z "$topic" ]]; then
-    die 2 "Missing --topic. Run 'wizard msg --help' for usage."
+    die 2 "Missing --topic. Run 'broadside msg --help' for usage."
   fi
   if ! _msg_topic_valid "$topic"; then
     die 2 "Invalid topic: $topic. Use discoveries|errors|requests|completions."
@@ -223,7 +223,7 @@ cmd_msg() {
       cmd_msg_usage
       ;;
     *)
-      die 2 "Unknown subcommand: $subcmd. Run 'wizard msg --help' for usage."
+      die 2 "Unknown subcommand: $subcmd. Run 'broadside msg --help' for usage."
       ;;
   esac
 }

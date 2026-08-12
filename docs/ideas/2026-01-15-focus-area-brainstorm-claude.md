@@ -8,7 +8,7 @@
 ## Focus Summary
 
 **Purpose:**
-tmux-wizard has evolved from a simple "broadcast to panes" tool into a parallel AI orchestration platform. The recently added worktree feature (`pr-issue-worktrees` recipe) demonstrates its potential: spawn isolated git worktrees per PR/issue, each with a dedicated Claude instance, enabling true parallel development. This brainstorm focuses on features that amplify this 10x developer paradigm—reducing friction, improving coordination, and enabling more sophisticated agentic workflows.
+broadside has evolved from a simple "broadcast to panes" tool into a parallel AI orchestration platform. The recently added worktree feature (`pr-issue-worktrees` recipe) demonstrates its potential: spawn isolated git worktrees per PR/issue, each with a dedicated Claude instance, enabling true parallel development. This brainstorm focuses on features that amplify this 10x developer paradigm—reducing friction, improving coordination, and enabling more sophisticated agentic workflows.
 
 **Key Flows:**
 
@@ -35,7 +35,7 @@ tmux-wizard has evolved from a simple "broadcast to panes" tool into a parallel 
 ## Candidate Brainstorm (Unfiltered)
 
 1. **Agent-to-Agent Messaging** - Shared message bus for cross-pane communication
-2. **Checkpoint/Resume Sessions** - Save wizard session state, resume after reboot
+2. **Checkpoint/Resume Sessions** - Save broadside session state, resume after reboot
 3. **Codebase Splitter** - Automatically partition files across N agents by module
 4. **Consensus Voting** - Multiple agents propose solutions, majority wins
 5. **Context Injection API** - Push context (files, decisions) to specific panes
@@ -46,7 +46,7 @@ tmux-wizard has evolved from a simple "broadcast to panes" tool into a parallel 
 10. **Hot-Swap Recipes** - Change running prompt/model without killing session
 11. **Incremental Progress API** - Structured output format for progress tracking
 12. **Intelligent Routing** - Route tasks to agents based on expertise/history
-13. **MCP Server Integration** - Expose wizard commands as MCP tools
+13. **MCP Server Integration** - Expose broadside commands as MCP tools
 14. **Multi-Stage Pipelines** - Chain recipes: stage1 outputs feed stage2 inputs
 15. **Observability Metrics** - Token usage, time-to-idle, success rates per recipe
 16. **Parallel Test Runner** - Split test suite across agents, aggregate results
@@ -88,10 +88,10 @@ tmux-wizard has evolved from a simple "broadcast to panes" tool into a parallel 
 
 |   # | ID      | Title                    | Cat.         | Impact | Effort | Exp. | Risk | Novelty | Priority | Targets / Search                            |
 | --: | ------- | ------------------------ | ------------ | -----: | -----: | ---: | ---: | ------: | -------: | ------------------------------------------- |
-|   1 | IMP-001 | Parallel Test Runner     | Conventional |      5 |      2 |    2 |    2 |       3 |     2.50 | `wizard test`, `split`, `aggregate`         |
+|   1 | IMP-001 | Parallel Test Runner     | Conventional |      5 |      2 |    2 |    2 |       3 |     2.50 | `broadside test`, `split`, `aggregate`         |
 |   2 | IMP-002 | Template Variables       | Conventional |      3 |      1 |    1 |    1 |       2 |     3.00 | `{{BRANCH}}`, `prompt`, `interpolation`     |
 |   3 | IMP-003 | Observability Metrics    | Conventional |      4 |      2 |    2 |    1 |       2 |     2.00 | `metrics`, `token`, `success-rate`          |
-|   4 | IMP-004 | Context Injection API    | Conventional |      4 |      2 |    2 |    2 |       3 |     2.00 | `wizard inject`, `context`, `pane`          |
+|   4 | IMP-004 | Context Injection API    | Conventional |      4 |      2 |    2 |    2 |       3 |     2.00 | `broadside inject`, `context`, `pane`          |
 |   5 | IMP-005 | Error Escalation         | Conventional |      4 |      2 |    2 |    2 |       3 |     2.00 | `escalate`, `failure`, `notify`             |
 |   6 | IMP-006 | Recipe Composition       | Conventional |      4 |      2 |    2 |    2 |       3 |     2.00 | `compose`, `chain`, `sequence`              |
 |   7 | IMP-007 | Multi-Stage Pipelines    | Creative     |      5 |      3 |    3 |    3 |       4 |     1.67 | `pipeline`, `stage`, `output-input`         |
@@ -123,7 +123,7 @@ tmux-wizard has evolved from a simple "broadcast to panes" tool into a parallel 
 ### EPIC-04: External Integration
 
 **Child Improvements:** IMP-008, IMP-009
-**Theme:** Connect wizard to broader tooling ecosystem
+**Theme:** Connect broadside to broader tooling ecosystem
 
 ---
 
@@ -149,23 +149,23 @@ tmux-wizard has evolved from a simple "broadcast to panes" tool into a parallel 
 - Priority Score: 2.50
 
 **Scope:**
-New `wizard test` command that splits a test suite across N agents. Each agent runs a subset of tests, results are captured and aggregated. Supports common test runners (pytest, jest, go test).
+New `broadside test` command that splits a test suite across N agents. Each agent runs a subset of tests, results are captured and aggregated. Supports common test runners (pytest, jest, go test).
 
 **Implementation Steps:**
 
 1. Create `commands/test.sh` with `--runner` flag (jest/pytest/go)
 2. Implement test discovery: `jest --listTests`, `pytest --collect-only`, `go test -list .`
 3. Partition test list into N chunks (one per agent/pane)
-4. Launch wizard session with each pane receiving its test subset as env var
+4. Launch broadside session with each pane receiving its test subset as env var
 5. Auto-broadcast: `<runner> <subset>` to each pane
-6. Implement `wizard test aggregate` to combine JUnit/JSON outputs
+6. Implement `broadside test aggregate` to combine JUnit/JSON outputs
 7. Exit with overall pass/fail status
 
 **Acceptance Criteria:**
 
-- [ ] `wizard test --runner jest` discovers and partitions tests
+- [ ] `broadside test --runner jest` discovers and partitions tests
 - [ ] Each pane runs only its assigned tests
-- [ ] `wizard test aggregate` shows combined pass/fail count
+- [ ] `broadside test aggregate` shows combined pass/fail count
 - [ ] Exit code reflects overall suite status
 - [ ] Works with `--max` to limit parallelism
 
@@ -175,7 +175,7 @@ New `wizard test` command that splits a test suite across N agents. Each agent r
 - Location: `tests/test_parallel.test.sh`
 - Scenarios: jest with 10 tests across 3 panes, pytest with fixtures, single test edge case
 
-**Targets / Search:** `wizard test`, `split`, `aggregate`, `jest`, `pytest`
+**Targets / Search:** `broadside test`, `split`, `aggregate`, `jest`, `pytest`
 
 **Experiment Category:** none
 
@@ -250,20 +250,20 @@ Support variable interpolation in recipe prompts: `{{GIT_BRANCH}}`, `{{DATE}}`, 
 - Priority Score: 2.00
 
 **Scope:**
-Track and report wizard session metrics: time-to-idle per pane, total runtime, success/failure counts per recipe.
+Track and report broadside session metrics: time-to-idle per pane, total runtime, success/failure counts per recipe.
 
 **Implementation Steps:**
 
-1. Add `metrics.json` file in `~/.config/tmux-wizard/`
+1. Add `metrics.json` file in `~/.config/broadside/`
 2. Record session start time in `launch.sh`
 3. In `wait.sh`, record individual pane completion times
 4. In `capture.sh`, detect success/failure patterns and increment counters
-5. Create `wizard metrics` command to display/export stats
+5. Create `broadside metrics` command to display/export stats
 6. Add `--metrics` flag to `recipe run` for inline reporting
 
 **Acceptance Criteria:**
 
-- [ ] `wizard metrics` shows last 10 recipe runs with durations
+- [ ] `broadside metrics` shows last 10 recipe runs with durations
 - [ ] Per-pane time-to-idle is tracked
 - [ ] Success/failure classification based on output keywords
 - [ ] Metrics exportable as JSON for external dashboards
@@ -304,16 +304,16 @@ Send files or text snippets to specific panes mid-session. Enables coordinator t
 
 **Implementation Steps:**
 
-1. Create `wizard inject` command with `--pane <id>` and `--file <path>` / `--text <string>`
+1. Create `broadside inject` command with `--pane <id>` and `--file <path>` / `--text <string>`
 2. If file: read and format as "Context from coordinator: <content>"
 3. Use `tmux send-keys` to inject to specific pane (disable sync temporarily)
 4. Add `--all` flag to broadcast context to all panes
-5. Support stdin: `cat findings.txt | wizard inject --pane 2`
+5. Support stdin: `cat findings.txt | broadside inject --pane 2`
 
 **Acceptance Criteria:**
 
-- [ ] `wizard inject --pane 2 --file context.md` sends file contents
-- [ ] `wizard inject --all --text "Use pattern X"` broadcasts to all
+- [ ] `broadside inject --pane 2 --file context.md` sends file contents
+- [ ] `broadside inject --all --text "Use pattern X"` broadcasts to all
 - [ ] Injection prefixed with clear marker for agent to recognize
 - [ ] Works mid-session without disrupting current agent work
 
@@ -323,7 +323,7 @@ Send files or text snippets to specific panes mid-session. Enables coordinator t
 - Location: `tests/inject.test.sh`
 - Scenarios: Single pane injection, broadcast mode, file vs text
 
-**Targets / Search:** `wizard inject`, `context`, `pane`, `share`, `discovery`
+**Targets / Search:** `broadside inject`, `context`, `pane`, `share`, `discovery`
 
 **Experiment Category:** none
 
@@ -356,17 +356,17 @@ Auto-detect when an agent hits a blocking error and surface it to human with ful
 1. Define error patterns in recipe config: `error_patterns: ["Error:", "FAILED", "panic:"]`
 2. In `wait.sh` loop, check capture buffer against patterns
 3. If matched, extract surrounding lines as context
-4. Write to `~/.config/tmux-wizard/escalations/<timestamp>.md`
+4. Write to `~/.config/broadside/escalations/<timestamp>.md`
 5. Print colored alert to terminal (even when waiting)
 6. Optional: `terminal-notifier` or `notify-send` for desktop alert
-7. Add `wizard escalations` command to list/view escalated issues
+7. Add `broadside escalations` command to list/view escalated issues
 
 **Acceptance Criteria:**
 
 - [ ] Errors matching patterns trigger immediate alert
 - [ ] Escalation file contains pane ID, directory, and error context
-- [ ] Alert visible in terminal during `wizard wait`
-- [ ] `wizard escalations` lists recent escalations with summaries
+- [ ] Alert visible in terminal during `broadside wait`
+- [ ] `broadside escalations` lists recent escalations with summaries
 
 **Test Plan:**
 
@@ -400,11 +400,11 @@ Auto-detect when an agent hits a blocking error and surface it to human with ful
 - Priority Score: 2.00
 
 **Scope:**
-Combine multiple recipes into a sequence: `wizard recipe compose "readme-check" "dep-audit"`. Run one after the other, with `wait` between stages.
+Combine multiple recipes into a sequence: `broadside recipe compose "readme-check" "dep-audit"`. Run one after the other, with `wait` between stages.
 
 **Implementation Steps:**
 
-1. Add `wizard recipe compose <name1> <name2> ...` subcommand
+1. Add `broadside recipe compose <name1> <name2> ...` subcommand
 2. Validate all named recipes exist
 3. Run first recipe (launch + broadcast + wait)
 4. On completion, run next recipe in same session (re-broadcast)
@@ -413,8 +413,8 @@ Combine multiple recipes into a sequence: `wizard recipe compose "readme-check" 
 
 **Acceptance Criteria:**
 
-- [ ] `wizard recipe compose a b` runs a then b sequentially
-- [ ] `wizard wait` called between stages automatically
+- [ ] `broadside recipe compose a b` runs a then b sequentially
+- [ ] `broadside wait` called between stages automatically
 - [ ] Composed recipe can be saved as new named recipe
 - [ ] Error in stage N stops pipeline (configurable)
 
@@ -455,10 +455,10 @@ Define pipelines where output from stage N becomes input to stage N+1. Example: 
 **Implementation Steps:**
 
 1. Add `pipeline` section to recipe schema: `stages: [{name, prompt, output_file}]`
-2. After each stage completes, run `wizard capture --json` to collect outputs
+2. After each stage completes, run `broadside capture --json` to collect outputs
 3. Parse outputs and create input files for next stage
 4. Support `{{PREV_OUTPUT}}` template variable for previous stage results
-5. Pipeline status dashboard: `wizard pipeline status`
+5. Pipeline status dashboard: `broadside pipeline status`
 6. Allow stages to filter which panes continue (e.g., only panes with errors)
 7. Final aggregation across all stages
 
@@ -467,7 +467,7 @@ Define pipelines where output from stage N becomes input to stage N+1. Example: 
 - [ ] Recipe with `stages:` array executes sequentially
 - [ ] `{{PREV_OUTPUT}}` contains previous stage's captured output
 - [ ] Failed panes can be filtered out or retried between stages
-- [ ] `wizard pipeline status` shows stage-by-stage progress
+- [ ] `broadside pipeline status` shows stage-by-stage progress
 
 **Test Plan:**
 
@@ -510,19 +510,19 @@ Automatically partition a single codebase into N segments for parallel agent wor
 
 **Implementation Steps:**
 
-1. Create `wizard split` command with `--strategy` flag
+1. Create `broadside split` command with `--strategy` flag
 2. Strategy `dirs`: Group files by top-level directory
 3. Strategy `types`: Group by extension (.ts, .py, .md)
 4. Strategy `deps`: Parse imports, group connected files (needs AST or simple regex)
 5. Output: List of file groups, each assigned to a pane
-6. Generate `.wizard-context` file per group listing assigned files
+6. Generate `.broadside-context` file per group listing assigned files
 7. Launch panes where each agent's prompt includes "Focus on: <file-list>"
 
 **Acceptance Criteria:**
 
-- [ ] `wizard split --strategy dirs` partitions by directory
-- [ ] `wizard split --strategy types` groups by file extension
-- [ ] Each pane receives its file list in `.wizard-context`
+- [ ] `broadside split --strategy dirs` partitions by directory
+- [ ] `broadside split --strategy types` groups by file extension
+- [ ] Each pane receives its file list in `.broadside-context`
 - [ ] Agent prompt automatically references the context file
 
 **Test Plan:**
@@ -562,22 +562,22 @@ Automatically partition a single codebase into N segments for parallel agent wor
 - Priority Score: 1.67
 
 **Scope:**
-Expose wizard commands as MCP tools, allowing Claude instances to orchestrate wizard sessions programmatically. "Agent spawns agents."
+Expose broadside commands as MCP tools, allowing Claude instances to orchestrate broadside sessions programmatically. "Agent spawns agents."
 
 **Implementation Steps:**
 
 1. Create `mcp-server/` directory with simple HTTP/stdio MCP server
-2. Implement tools: `wizard_launch`, `wizard_broadcast`, `wizard_status`, `wizard_wait`
+2. Implement tools: `broadside_launch`, `broadside_broadcast`, `broadside_status`, `broadside_wait`
 3. Each tool wraps the corresponding CLI command
 4. Return structured JSON responses (leverage existing `--json` flags)
 5. Document MCP server setup in README
-6. Add `wizard mcp` command to start the MCP server
+6. Add `broadside mcp` command to start the MCP server
 
 **Acceptance Criteria:**
 
-- [ ] MCP server exposes wizard commands as tools
-- [ ] `wizard_launch` tool creates wizard session from MCP call
-- [ ] `wizard_status` returns JSON pane status
+- [ ] MCP server exposes broadside commands as tools
+- [ ] `broadside_launch` tool creates broadside session from MCP call
+- [ ] `broadside_status` returns JSON pane status
 - [ ] Works with Claude Code via `mcp.json` configuration
 
 **Test Plan:**
@@ -591,9 +591,9 @@ Expose wizard commands as MCP tools, allowing Claude instances to orchestrate wi
 **Experiment:**
 
 - Category: creative
-- Small Experiment (1-2 hours): Create minimal stdio MCP server that wraps `wizard status`
-- Success Metric: Claude Code can call `wizard_status` and receive valid JSON
-- Rollback Plan: Remove MCP server, wizard remains CLI-only
+- Small Experiment (1-2 hours): Create minimal stdio MCP server that wraps `broadside status`
+- Success Metric: Claude Code can call `broadside_status` and receive valid JSON
+- Rollback Plan: Remove MCP server, broadside remains CLI-only
 
 ---
 
@@ -621,18 +621,18 @@ Create a shared message bus for cross-pane communication. Agents can publish dis
 
 **Implementation Steps:**
 
-1. Create `~/.config/tmux-wizard/message-bus/` directory structure
+1. Create `~/.config/broadside/message-bus/` directory structure
 2. Messages stored as files: `<topic>/<timestamp>-<pane-id>.txt`
-3. Add `wizard msg publish --topic <name> --text <message>` command
-4. Add `wizard msg subscribe --topic <name>` (returns recent messages)
+3. Add `broadside msg publish --topic <name> --text <message>` command
+4. Add `broadside msg subscribe --topic <name>` (returns recent messages)
 5. Inject hook: agents check for new messages periodically
 6. Support topics: `discoveries`, `errors`, `requests`, `completions`
 7. Add garbage collection for old messages (TTL)
 
 **Acceptance Criteria:**
 
-- [ ] `wizard msg publish` creates message file
-- [ ] `wizard msg subscribe` returns messages for topic
+- [ ] `broadside msg publish` creates message file
+- [ ] `broadside msg subscribe` returns messages for topic
 - [ ] Agents can be prompted to check message bus
 - [ ] Messages auto-expire after configurable TTL
 
@@ -662,7 +662,7 @@ The **Parallel Test Runner** (IMP-001) delivers the highest immediate value-to-e
 3. **Low risk** since test isolation is well-understood
 4. **Immediate adoption** in any project with tests
 
-Compared to more ambitious features like Agent-to-Agent Messaging (IMP-010), the test runner can ship quickly and demonstrate wizard's value as a legitimate 10x multiplier tool.
+Compared to more ambitious features like Agent-to-Agent Messaging (IMP-010), the test runner can ship quickly and demonstrate broadside's value as a legitimate 10x multiplier tool.
 
 ---
 

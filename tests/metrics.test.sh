@@ -12,10 +12,10 @@ source "$ROOT_DIR/lib/common.sh"
 # shellcheck source=../commands/metrics.sh
 source "$ROOT_DIR/commands/metrics.sh"
 
-metrics_record_session_start "wizard-test" 2
-metrics_record_pane_idle "wizard-test" "%1" 5
-metrics_record_pane_idle "wizard-test" "%2" 9
-metrics_record_session_total "wizard-test" 12
+metrics_record_session_start "broadside-test" 2
+metrics_record_pane_idle "broadside-test" "%1" 5
+metrics_record_pane_idle "broadside-test" "%2" 9
+metrics_record_session_total "broadside-test" 12
 metrics_record_capture_counts 1 1
 
 for i in {1..11}; do

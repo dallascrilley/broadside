@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
 TMP_DIR="$(mktemp -d)"
 BIN_DIR="$TMP_DIR/bin"
 TMUX_LOG="$TMP_DIR/tmux.log"
-RECIPE_DIR="$TMP_DIR/home/.config/tmux-wizard/recipes"
+RECIPE_DIR="$TMP_DIR/home/.config/broadside/recipes"
 PROJECT_DIR="$TMP_DIR/project"
 
 mkdir -p "$BIN_DIR" "$RECIPE_DIR" "$PROJECT_DIR/app"
@@ -65,7 +65,7 @@ chmod +x "$BIN_DIR/claude"
 export PATH="$BIN_DIR:$PATH"
 export TMUX_LOG
 export HOME="$TMP_DIR/home"
-export WIZARD_RECIPES_DIR="$RECIPE_DIR"
+export BROADSIDE_RECIPES_DIR="$RECIPE_DIR"
 export PROJECT_DIR
 mkdir -p "$HOME"
 

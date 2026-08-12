@@ -1,7 +1,7 @@
-# Bash completion for wizard (tmux-wizard)
+# Bash completion for broadside
 # Source this file or add to ~/.bash_completion.d/
 
-_wizard() {
+_broadside() {
   local cur prev words cword
   _init_completion || return
 
@@ -160,4 +160,4 @@ _wizard() {
   fi
 }
 
-complete -F _wizard wizard
+complete -F _broadside broadside

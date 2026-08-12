@@ -1,25 +1,25 @@
 #!/bin/bash
-# wizard cleanup - Remove merged worktrees and branches
+# broadside cleanup - Remove merged worktrees and branches
 
 cmd_cleanup_usage() {
   cat <<EOF
-${BOLD}wizard cleanup${NC} - Remove merged worktrees and branches
+${BOLD}broadside cleanup${NC} - Remove merged worktrees and branches
 
 ${BOLD}USAGE${NC}
-  wizard cleanup [flags]
+  broadside cleanup [flags]
 
 ${BOLD}FLAGS${NC}
   -n, --dry-run          Show what would be removed without removing
   -f, --force            Remove ALL worktrees (even unmerged)
   -a, --all              Also remove empty run directories
-  -d, --dir <path>       Worktree root directory (default: .wizard-worktrees)
+  -d, --dir <path>       Worktree root directory (default: .broadside-worktrees)
   -h, --help             Show this help
 
 ${BOLD}EXAMPLES${NC}
-  wizard cleanup              # Remove merged worktrees + branches
-  wizard cleanup --dry-run    # Preview what would be removed
-  wizard cleanup --force      # Remove all worktrees regardless of PR status
-  wizard cleanup --all        # Also clean up empty run-* directories
+  broadside cleanup              # Remove merged worktrees + branches
+  broadside cleanup --dry-run    # Preview what would be removed
+  broadside cleanup --force      # Remove all worktrees regardless of PR status
+  broadside cleanup --all        # Also clean up empty run-* directories
 EOF
 }
 
@@ -27,7 +27,7 @@ cmd_cleanup() {
   local dry_run=false
   local force=false
   local clean_all=false
-  local worktree_root=".wizard-worktrees"
+  local worktree_root=".broadside-worktrees"
 
   # Parse flags
   while [[ $# -gt 0 ]]; do
@@ -54,7 +54,7 @@ cmd_cleanup() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard cleanup --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside cleanup --help' for usage."
         ;;
       *)
         shift

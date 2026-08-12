@@ -1,5 +1,5 @@
 #!/bin/bash
-# Quality gates for tmux-wizard
+# Quality gates for broadside
 # Usage: ./scripts/qa
 # Env: QA_STRICT=1 (treat warnings as errors), QA_FAIL_FAST=1 (stop on first failure)
 
@@ -44,7 +44,7 @@ fail() {
 # --- Gate 1: Shellcheck ---
 gate "shellcheck" "Linting shell scripts"
 
-SHELLCHECK_TARGETS=("$SCRIPT_DIR/wizard")
+SHELLCHECK_TARGETS=("$SCRIPT_DIR/broadside")
 for f in "$SCRIPT_DIR"/lib/*.sh "$SCRIPT_DIR"/lib/providers/*.sh "$SCRIPT_DIR"/commands/*.sh; do
   [[ -f "$f" ]] && SHELLCHECK_TARGETS+=("$f")
 done

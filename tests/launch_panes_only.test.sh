@@ -44,8 +44,8 @@ mkdir -p "$BASE_DIR/app-one" "$BASE_DIR/app-two"
 # Panes-only should not require --model even if a provider flag is present.
 cmd_launch "$BASE_DIR" --panes-only --gemini --no-attach
 
-jq -e '.provider == "shell"' "$HOME/.config/tmux-wizard/current-session.json" >/dev/null
-jq -e '.model == ""' "$HOME/.config/tmux-wizard/current-session.json" >/dev/null
+jq -e '.provider == "shell"' "$HOME/.config/broadside/current-session.json" >/dev/null
+jq -e '.model == ""' "$HOME/.config/broadside/current-session.json" >/dev/null
 
 grep -q "new-session" "$TMUX_LOG"
 grep -q "split-window" "$TMUX_LOG"

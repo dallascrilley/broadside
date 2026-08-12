@@ -1,10 +1,10 @@
 #!/bin/bash
-# Worktree helpers for wizard recipe commands
+# Worktree helpers for broadside recipe commands
 
 recipe_prepend_worktree_prompt() {
   local prompt_body=$1
   cat <<EOF
-Read .wizard-task in this worktree to see your assigned PR/issue. Focus only on that item.
+Read .broadside-task in this worktree to see your assigned PR/issue. Focus only on that item.
 
 $prompt_body
 EOF
@@ -22,7 +22,7 @@ recipe_warn_missing_worktree_panes() {
   [[ ${#expected_dirs[@]} -gt 0 ]] || return 0
 
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
   [[ -n "$session" ]] || return 0
 
   local pane_dirs=()
@@ -67,11 +67,11 @@ recipe_prepare_worktrees() {
   original_dir=$(pwd)
   cd "$repo_root" || die 1 "Failed to enter repo root."
 
-  worktree_root="${worktree_root:-.wizard-worktrees}"
+  worktree_root="${worktree_root:-.broadside-worktrees}"
   if [[ "$worktree_root" != /* ]]; then
     worktree_root="${repo_root}/${worktree_root}"
   fi
-  branch_prefix="${branch_prefix:-wizard}"
+  branch_prefix="${branch_prefix:-broadside}"
 
   local run_dir
   run_dir="$worktree_root/run-$(date +%Y%m%d-%H%M%S)"
@@ -207,7 +207,7 @@ recipe_write_task_file() {
   local item_title=$4
   local item_url=$5
 
-  cat > "$worktree_path/.wizard-task" <<EOF
+  cat > "$worktree_path/.broadside-task" <<EOF
 type=$item_type
 number=$item_number
 title=$item_title

@@ -1,6 +1,6 @@
 #!/bin/bash
-# wizard - Deploy AI agents across directories in parallel
-# https://github.com/dallascrilley/tmux-wizard
+# broadside - Fan one prompt out to a fleet of AI coding agents in tmux panes
+# https://github.com/dallascrilley/broadside
 
 set -eo pipefail
 
@@ -14,14 +14,14 @@ source "$SCRIPT_DIR/lib/common.sh"
 # Usage
 usage() {
   cat <<EOF
-${BOLD}wizard${NC} - Deploy AI agents across directories in parallel
+${BOLD}broadside${NC} - Fan one prompt out to a fleet of AI coding agents in tmux panes
 
 ${BOLD}USAGE${NC}
-  wizard [flags] <command> [args]
+  broadside [flags] <command> [args]
 
 ${BOLD}COMMANDS${NC}
   launch [dir]          Spawn a provider in directories (default: subdirs of cwd)
-  resume                Re-attach to an existing wizard session
+  resume                Re-attach to an existing broadside session
   broadcast <prompt>    Send prompt to all panes
   dispatch             Send unique prompts to each pane
   capture              Capture output from all panes
@@ -38,7 +38,7 @@ ${BOLD}COMMANDS${NC}
   inject               Send context to panes
   escalations          List/view escalated errors
   msg                  Publish/subscribe messages
-  kill                 Kill the wizard session
+  kill                 Kill the broadside session
   cleanup              Remove merged worktrees and branches
   events               View structured event log
   completion <shell>   Print shell completion script (bash/zsh/fish)
@@ -55,34 +55,34 @@ ${BOLD}FLAGS${NC}
   --on-complete <cmd>  Run shell command on workflow completion (passed to wait/pipeline)
 
 ${BOLD}EXAMPLES${NC}
-  wizard launch                              # Provider in each subdirectory
-  wizard launch --pattern 'packages/*'       # Provider in matching dirs
-  wizard launch --codex --model gpt-4.1       # Use Codex provider
-  wizard launch --gemini --model gemini-1.5-pro
-  wizard launch --opencode --model opencode-1
-  wizard broadcast "Create README.md"        # Send to all panes
-  wizard status --watch                      # Monitor progress
-  wizard wait && wizard capture              # Wait then capture output
-  wizard test --runner jest --max 4          # Parallel test runner
-  wizard metrics                            # Show metrics
-  wizard inject --pane 2 --text "Use X"      # Inject context
-  wizard escalations                        # List escalations
-  wizard msg publish --topic discoveries --text "Found auth pattern"
+  broadside launch                              # Provider in each subdirectory
+  broadside launch --pattern 'packages/*'       # Provider in matching dirs
+  broadside launch --codex --model gpt-4.1       # Use Codex provider
+  broadside launch --gemini --model gemini-1.5-pro
+  broadside launch --opencode --model opencode-1
+  broadside broadcast "Create README.md"        # Send to all panes
+  broadside status --watch                      # Monitor progress
+  broadside wait && broadside capture              # Wait then capture output
+  broadside test --runner jest --max 4          # Parallel test runner
+  broadside metrics                            # Show metrics
+  broadside inject --pane 2 --text "Use X"      # Inject context
+  broadside escalations                        # List escalations
+  broadside msg publish --topic discoveries --text "Found auth pattern"
 
 ${BOLD}QUICK START${NC}
   cd ~/projects
-  wizard launch --model haiku
-  wizard broadcast "Check if README.md exists. If not, create one."
-  wizard wait
-  wizard capture
+  broadside launch --model haiku
+  broadside broadcast "Check if README.md exists. If not, create one."
+  broadside wait
+  broadside capture
 
-Run 'wizard <command> --help' for command-specific help.
+Run 'broadside <command> --help' for command-specific help.
 EOF
 }
 
 # Version
 version() {
-  echo "wizard $WIZARD_VERSION"
+  echo "broadside $BROADSIDE_VERSION"
 }
 
 # Completion
@@ -90,21 +90,21 @@ cmd_completion() {
   local shell="${1:-}"
   case "$shell" in
     bash)
-      cat "$SCRIPT_DIR/completions/wizard.bash"
+      cat "$SCRIPT_DIR/completions/broadside.bash"
       ;;
     zsh)
-      cat "$SCRIPT_DIR/completions/wizard.zsh"
+      cat "$SCRIPT_DIR/completions/broadside.zsh"
       ;;
     fish)
-      cat "$SCRIPT_DIR/completions/wizard.fish"
+      cat "$SCRIPT_DIR/completions/broadside.fish"
       ;;
     "")
-      echo "Usage: wizard completion <bash|zsh|fish>"
+      echo "Usage: broadside completion <bash|zsh|fish>"
       echo ""
       echo "Add to your shell config:"
-      echo "  bash: eval \"\$(wizard completion bash)\""
-      echo "  zsh:  eval \"\$(wizard completion zsh)\""
-      echo "  fish: wizard completion fish | source"
+      echo "  bash: eval \"\$(broadside completion bash)\""
+      echo "  zsh:  eval \"\$(broadside completion zsh)\""
+      echo "  fish: broadside completion fish | source"
       ;;
     *)
       die 2 "Unknown shell: $shell. Supported: bash, zsh, fish"
@@ -143,7 +143,7 @@ main() {
         ;;
       --session)
         [[ $# -ge 2 ]] || die 2 "Missing value for $1"
-        export WIZARD_SESSION="$2"
+        export BROADSIDE_SESSION="$2"
         shift 2
         ;;
       --no-color)
@@ -157,17 +157,17 @@ main() {
         shift
         ;;
       --events-off)
-        WIZARD_EVENTS_ENABLED=false
-        export WIZARD_EVENTS_ENABLED
+        BROADSIDE_EVENTS_ENABLED=false
+        export BROADSIDE_EVENTS_ENABLED
         shift
         ;;
       --on-complete)
         [[ $# -ge 2 ]] || die 2 "Missing value for $1"
-        export WIZARD_ON_COMPLETE="$2"
+        export BROADSIDE_ON_COMPLETE="$2"
         shift 2
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside --help' for usage."
         ;;
       *)
         break
@@ -286,7 +286,7 @@ main() {
       cmd_cleanup "$@"
       ;;
     *)
-      die 2 "Unknown command: $cmd. Run 'wizard --help' for usage."
+      die 2 "Unknown command: $cmd. Run 'broadside --help' for usage."
       ;;
   esac
 }

@@ -1,6 +1,6 @@
-# Parallel Feature Development with Wizard
+# Parallel Feature Development with Broadside
 
-This guide covers using tmux-wizard to implement multiple features in parallel using git worktrees and coordinated Claude agents.
+This guide covers using broadside to implement multiple features in parallel using git worktrees and coordinated Claude agents.
 
 ## Overview
 
@@ -20,7 +20,7 @@ This is powered by:
 ### Install the worktree recipe
 
 ```bash
-cp recipes/pr-issue-worktrees.yaml ~/.config/tmux-wizard/recipes/
+cp recipes/pr-issue-worktrees.yaml ~/.config/broadside/recipes/
 ```
 
 ### Verify gh CLI is authenticated
@@ -34,7 +34,7 @@ gh auth status
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                     PLANNING PHASE                          │
-│  /wizard-parallel-planner                                   │
+│  /broadside-parallel-planner                                   │
 │                                                             │
 │  1. Read feature source (doc, issues, or user input)        │
 │  2. Triage: impact, effort, file conflicts                  │
@@ -46,7 +46,7 @@ gh auth status
                             ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                    EXECUTION PHASE                          │
-│  wizard recipe run pr-issue-worktrees                       │
+│  broadside recipe run pr-issue-worktrees                       │
 │                                                             │
 │  1. Creates git worktrees per issue                         │
 │  2. Spawns Claude agent per worktree                        │
@@ -57,9 +57,9 @@ gh auth status
                             ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                     REVIEW PHASE                            │
-│  /wizard-pr-reviewer                                        │
+│  /broadside-pr-reviewer                                        │
 │                                                             │
-│  1. List PRs from wizard/* branches                         │
+│  1. List PRs from broadside/* branches                         │
 │  2. Review each: diff, CI status, acceptance criteria       │
 │  3. Approve or request changes                              │
 │  4. Merge in correct order                                  │
@@ -82,7 +82,7 @@ Plan parallel implementation from @docs/ideas/my-features.md
 If features are already in GitHub issues:
 
 ```
-Set up wizard agents for our open issues
+Set up broadside agents for our open issues
 ```
 
 ### Option C: From scratch
@@ -116,37 +116,37 @@ Plan parallel implementation for: JSON output, recipe builder, smart filtering
 ### Launch parallel agents
 
 ```bash
-wizard recipe run pr-issue-worktrees --items "issue:5,issue:6,issue:7"
+broadside recipe run pr-issue-worktrees --items "issue:5,issue:6,issue:7"
 ```
 
 This will:
 
-- Create worktrees in `.wizard-worktrees/run-YYYYMMDD-HHMMSS/`
+- Create worktrees in `.broadside-worktrees/run-YYYYMMDD-HHMMSS/`
 - Spawn a tmux pane per worktree
 - Start a Claude agent in each pane
-- Each agent sees `.wizard-task` with their assigned issue
+- Each agent sees `.broadside-task` with their assigned issue
 
 ### Monitor progress
 
 ```bash
 # Check status
-wizard status
+broadside status
 
 # Watch in real-time
-wizard status --watch
+broadside status --watch
 
 # Wait for all to complete
-wizard wait
+broadside wait
 
 # Attach to session
-wizard attach
+broadside attach
 ```
 
 ### What agents do
 
 Each agent:
 
-1. Reads `.wizard-task` to see assigned issue
+1. Reads `.broadside-task` to see assigned issue
 2. Fetches full issue details (`gh issue view`)
 3. Implements the feature
 4. Runs quality checks (shellcheck, tests)
@@ -154,15 +154,15 @@ Each agent:
 
 ## Phase 3: Review
 
-After agents complete (wizard wait returns):
+After agents complete (broadside wait returns):
 
 ```
-Review the wizard PRs
+Review the broadside PRs
 ```
 
 ### What the reviewer does
 
-1. **Lists PRs** from `wizard/*` branches
+1. **Lists PRs** from `broadside/*` branches
 
 2. **For each PR**, checks:
    - CI status
@@ -198,13 +198,13 @@ git pull origin main
 shellcheck **/*.sh
 
 # Verify features work
-wizard capture --json | jq .  # Test JSON output feature
+broadside capture --json | jq .  # Test JSON output feature
 ```
 
 ### Cleanup
 
 ```bash
-rm -rf .wizard-worktrees
+rm -rf .broadside-worktrees
 git worktree prune
 ```
 
@@ -219,17 +219,17 @@ git worktree prune
 # Output: docs/plans/2026-01-15-batch1.md
 
 # 2. EXECUTE
-wizard recipe run pr-issue-worktrees --items "issue:5,issue:6,issue:7"
+broadside recipe run pr-issue-worktrees --items "issue:5,issue:6,issue:7"
 
 # Monitor
-wizard status --watch
+broadside status --watch
 
 # Wait for completion
-wizard wait
+broadside wait
 
 # 3. REVIEW
 # Claude session:
-> Review the wizard PRs
+> Review the broadside PRs
 
 # Merge approved PRs
 gh pr merge 8 --squash
@@ -237,7 +237,7 @@ gh pr merge 9 --squash
 gh pr merge 10 --squash
 
 # 4. CLEANUP
-rm -rf .wizard-worktrees
+rm -rf .broadside-worktrees
 git worktree prune
 git pull origin main
 ```
@@ -260,7 +260,7 @@ git pull origin main
 
 The default prompt tells agents to:
 
-- Read their `.wizard-task`
+- Read their `.broadside-task`
 - Implement the feature
 - Run checks
 - Create a PR
@@ -269,7 +269,7 @@ You can customize by editing the recipe's `prompt` field.
 
 ### Model selection
 
-Edit `~/.config/tmux-wizard/recipes/pr-issue-worktrees.yaml`:
+Edit `~/.config/broadside/recipes/pr-issue-worktrees.yaml`:
 
 ```yaml
 model: opus # or haiku, sonnet
@@ -284,13 +284,13 @@ Opus is recommended for complex features; Haiku for simple tasks.
 Check that broadcast went to correct session:
 
 ```bash
-cat ~/.config/tmux-wizard/current-session.json
+cat ~/.config/broadside/current-session.json
 ```
 
 Re-broadcast manually:
 
 ```bash
-wizard broadcast --yes < prompt.txt
+broadside broadcast --yes < prompt.txt
 ```
 
 ### Worktree creation failed
@@ -298,7 +298,7 @@ wizard broadcast --yes < prompt.txt
 Check for existing branches:
 
 ```bash
-git branch -a | grep wizard/
+git branch -a | grep broadside/
 ```
 
 Clean up stale worktrees:

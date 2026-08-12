@@ -1,15 +1,15 @@
 #!/bin/bash
-# wizard plan - Run a multi-session execution plan (JSON)
+# broadside plan - Run a multi-session execution plan (JSON)
 
 cmd_plan_usage() {
   cat <<EOF
-${BOLD}wizard plan${NC} - Run a multi-session execution plan (JSON)
+${BOLD}broadside plan${NC} - Run a multi-session execution plan (JSON)
 
 ${BOLD}USAGE${NC}
-  wizard plan run [--file <plan.json>]
+  broadside plan run [--file <plan.json>]
 
 ${BOLD}FLAGS${NC}
-  -f, --file <file>    Path to plan JSON (default: docs/reviewrover/latest.json -> .wizard_plan)
+  -f, --file <file>    Path to plan JSON (default: docs/reviewrover/latest.json -> .broadside_plan)
   --force              Kill/recreate existing tmux sessions with same names
   --no-prompts         Create sessions/panes but do not send prompts
   -h, --help           Show this help
@@ -28,7 +28,7 @@ _plan_load_latest() {
   repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || die 1 "Not in a git repository."
   local latest="$repo_root/docs/reviewrover/latest.json"
   [[ -f "$latest" ]] || die 1 "Plan not found. Provide --file, or create $latest via reviewrover export."
-  jq -r '.wizard_plan // empty' "$latest"
+  jq -r '.broadside_plan // empty' "$latest"
 }
 
 _plan_abs_path() {
@@ -199,11 +199,11 @@ cmd_plan() {
     run)
       ;;
     *)
-      die 2 "Unknown plan command: $subcmd. Run 'wizard plan --help' for usage."
+      die 2 "Unknown plan command: $subcmd. Run 'broadside plan --help' for usage."
       ;;
   esac
 
-  command -v git &>/dev/null || die 1 "git not found. Install git to use wizard plan."
+  command -v git &>/dev/null || die 1 "git not found. Install git to use broadside plan."
 
   local plan_file=""
   local no_prompts=false
@@ -229,10 +229,10 @@ cmd_plan() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard plan --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside plan --help' for usage."
         ;;
       *)
-        die 2 "Unexpected arg: $1. Run 'wizard plan --help' for usage."
+        die 2 "Unexpected arg: $1. Run 'broadside plan --help' for usage."
         ;;
     esac
   done
@@ -346,7 +346,7 @@ cmd_plan() {
         --arg prompt_file "$prompt_file_abs" \
         --arg plan_file "$plan_file" \
         '{session:$session,provider:$provider,model:$model,task_id:$task_id,bucket:(if $bucket=="" then null else $bucket end),branch:$branch,prompt_file:(if $prompt_file=="" then null else $prompt_file end),plan_file:$plan_file}' \
-        > "$path_abs/.wizard-task"
+        > "$path_abs/.broadside-task"
 
       dirs+=("$path_abs")
       if [[ "$no_prompts" == "false" ]]; then
@@ -378,5 +378,5 @@ cmd_plan() {
     log_success "Session ready: $session_name"
   done
 
-  log_success "Plan complete. Use 'wizard --session <name> status --watch' to monitor each session."
+  log_success "Plan complete. Use 'broadside --session <name> status --watch' to monitor each session."
 }

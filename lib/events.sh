@@ -3,20 +3,20 @@
 
 # Rotate events file if > 10MB
 _rotate_events_file() {
-  [[ -f "$WIZARD_EVENTS_FILE" ]] || return 0
+  [[ -f "$BROADSIDE_EVENTS_FILE" ]] || return 0
   local size
-  size=$(wc -c < "$WIZARD_EVENTS_FILE" 2>/dev/null | tr -d ' ')
+  size=$(wc -c < "$BROADSIDE_EVENTS_FILE" 2>/dev/null | tr -d ' ')
   if [[ "$size" -gt 10485760 ]]; then
-    [[ -f "${WIZARD_EVENTS_FILE}.2" ]] && mv "${WIZARD_EVENTS_FILE}.2" "${WIZARD_EVENTS_FILE}.3"
-    [[ -f "${WIZARD_EVENTS_FILE}.1" ]] && mv "${WIZARD_EVENTS_FILE}.1" "${WIZARD_EVENTS_FILE}.2"
-    mv "$WIZARD_EVENTS_FILE" "${WIZARD_EVENTS_FILE}.1"
+    [[ -f "${BROADSIDE_EVENTS_FILE}.2" ]] && mv "${BROADSIDE_EVENTS_FILE}.2" "${BROADSIDE_EVENTS_FILE}.3"
+    [[ -f "${BROADSIDE_EVENTS_FILE}.1" ]] && mv "${BROADSIDE_EVENTS_FILE}.1" "${BROADSIDE_EVENTS_FILE}.2"
+    mv "$BROADSIDE_EVENTS_FILE" "${BROADSIDE_EVENTS_FILE}.1"
   fi
 }
 
 # Emit a structured JSON event to the events log
 # Usage: emit_event "event.type" key1=val1 key2=val2 ...
 emit_event() {
-  [[ "$WIZARD_EVENTS_ENABLED" == "true" ]] || return 0
+  [[ "$BROADSIDE_EVENTS_ENABLED" == "true" ]] || return 0
 
   local event_type="$1"
   shift
@@ -28,7 +28,7 @@ emit_event() {
   timestamp=$(date -Iseconds 2>/dev/null || date +%Y-%m-%dT%H:%M:%S%z)
 
   local session
-  session=$(get_wizard_session 2>/dev/null || echo "")
+  session=$(get_broadside_session 2>/dev/null || echo "")
 
   local jq_args=()
   jq_args+=(--arg ts "$timestamp")
@@ -50,7 +50,7 @@ emit_event() {
   data_expr+="}"
   jq -n -c "${jq_args[@]}" \
     "{timestamp:\$ts,type:\$type,session:\$session,data:${data_expr}}" \
-    >> "$WIZARD_EVENTS_FILE" 2>/dev/null
+    >> "$BROADSIDE_EVENTS_FILE" 2>/dev/null
 }
 
 # Emit event using key/value pairs instead of key=value strings

@@ -36,4 +36,4 @@ mkdir -p "$BASE_DIR/app-two"
 
 cmd_launch "$BASE_DIR" --gemini --model gemini-1.5-pro --no-attach
 
-jq -e '.provider == "gemini"' "$HOME/.config/tmux-wizard/current-session.json" >/dev/null
+jq -e '.provider == "gemini"' "$HOME/.config/broadside/current-session.json" >/dev/null

@@ -1,14 +1,14 @@
 #!/bin/bash
-# wizard broadcast - Send prompt to all Claude panes
+# broadside broadcast - Send prompt to all Claude panes
 
 cmd_broadcast_usage() {
   cat <<EOF
-${BOLD}wizard broadcast${NC} - Send prompt to all Claude panes
+${BOLD}broadside broadcast${NC} - Send prompt to all Claude panes
 
 ${BOLD}USAGE${NC}
-  wizard broadcast <prompt>
-  wizard broadcast --file <file>
-  echo "prompt" | wizard broadcast
+  broadside broadcast <prompt>
+  broadside broadcast --file <file>
+  echo "prompt" | broadside broadcast
 
 ${BOLD}ARGS${NC}
   prompt               The prompt to send to all panes
@@ -30,19 +30,19 @@ ${BOLD}TEMPLATE VARIABLES${NC}
   {{index}}            Pane index (0-based)
 
 ${BOLD}EXAMPLES${NC}
-  wizard broadcast "Create README.md if missing"
-  wizard broadcast --file prompts/audit.txt
-  wizard broadcast --template "Fix tests in {{basename}}"
-  wizard broadcast --only-idle "continue working"
-  wizard broadcast --only-dir "api*" "fix the tests"
-  wizard broadcast --panes 1,3 "hello"
-  echo "Check for security issues" | wizard broadcast -y
+  broadside broadcast "Create README.md if missing"
+  broadside broadcast --file prompts/audit.txt
+  broadside broadcast --template "Fix tests in {{basename}}"
+  broadside broadcast --only-idle "continue working"
+  broadside broadcast --only-dir "api*" "fix the tests"
+  broadside broadcast --panes 1,3 "hello"
+  echo "Check for security issues" | broadside broadcast -y
 
 ${BOLD}NOTES${NC}
   • Sends the prompt followed by Enter to all synchronized panes
   • With --template or any filter flag, sync is temporarily disabled
   • Filters combine with AND logic
-  • Use 'wizard status' to monitor progress after broadcasting
+  • Use 'broadside status' to monitor progress after broadcasting
 EOF
 }
 
@@ -107,7 +107,7 @@ cmd_broadcast() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard broadcast --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside broadcast --help' for usage."
         ;;
       *)
         prompt="$1"
@@ -136,13 +136,13 @@ cmd_broadcast() {
 
   # Require prompt
   if [[ -z "$prompt" ]]; then
-    die 2 "No prompt provided. Run 'wizard broadcast --help' for usage."
+    die 2 "No prompt provided. Run 'broadside broadcast --help' for usage."
   fi
 
   # Require session
-  require_wizard_session
+  require_broadside_session
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
 
   # Get pane count
   local pane_count
@@ -264,6 +264,6 @@ cmd_broadcast() {
   fi
 
   echo ""
-  echo -e "  ${DIM}Monitor progress:${NC} wizard status --watch"
-  echo -e "  ${DIM}Wait for completion:${NC} wizard wait"
+  echo -e "  ${DIM}Monitor progress:${NC} broadside status --watch"
+  echo -e "  ${DIM}Wait for completion:${NC} broadside wait"
 }

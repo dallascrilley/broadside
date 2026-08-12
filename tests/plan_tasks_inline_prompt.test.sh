@@ -50,7 +50,7 @@ cat > "$PLAN" <<'JSON'
   "worktree": { "base_ref": "HEAD" },
   "sessions": [
     {
-      "session": "wizard-haiku-demo",
+      "session": "broadside-haiku-demo",
       "provider": "claude",
       "model": "haiku",
       "sync": true,
@@ -58,13 +58,13 @@ cat > "$PLAN" <<'JSON'
         {
           "id": "t1",
           "path": ".worktrees/demo/wt-t1",
-          "branch": "wizard/demo-t1",
+          "branch": "broadside/demo-t1",
           "prompt": "Do task 1"
         },
         {
           "id": "t2",
           "path": ".worktrees/demo/wt-t2",
-          "branch": "wizard/demo-t2",
+          "branch": "broadside/demo-t2",
           "prompt": "Do task 2"
         }
       ]
@@ -83,8 +83,8 @@ cmd_plan run --file "$PLAN" --no-prompts
 test -d "$REPO/.worktrees/demo/wt-t1"
 test -d "$REPO/.worktrees/demo/wt-t2"
 
-jq -e '.task_id == "t1"' "$REPO/.worktrees/demo/wt-t1/.wizard-task" >/dev/null
-jq -e '.branch == "wizard/demo-t1"' "$REPO/.worktrees/demo/wt-t1/.wizard-task" >/dev/null
+jq -e '.task_id == "t1"' "$REPO/.worktrees/demo/wt-t1/.broadside-task" >/dev/null
+jq -e '.branch == "broadside/demo-t1"' "$REPO/.worktrees/demo/wt-t1/.broadside-task" >/dev/null
 
 grep -q "new-session" "$TMUX_LOG"
 grep -q "split-window" "$TMUX_LOG"

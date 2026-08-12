@@ -1,12 +1,12 @@
 #!/bin/bash
-# wizard status - Show pane status
+# broadside status - Show pane status
 
 cmd_status_usage() {
   cat <<EOF
-${BOLD}wizard status${NC} - Show status of all panes
+${BOLD}broadside status${NC} - Show status of all panes
 
 ${BOLD}USAGE${NC}
-  wizard status [flags]
+  broadside status [flags]
 
 ${BOLD}FLAGS${NC}
   -w, --watch          Continuous updates (every 1s)
@@ -14,9 +14,9 @@ ${BOLD}FLAGS${NC}
   -h, --help           Show this help
 
 ${BOLD}EXAMPLES${NC}
-  wizard status              # Show current status
-  wizard status --watch      # Live updates
-  wizard status --json       # Machine-readable output
+  broadside status              # Show current status
+  broadside status --watch      # Live updates
+  broadside status --json       # Machine-readable output
 
 ${BOLD}STATUS INDICATORS${NC}
   ${GREEN}●${NC} idle     Pane is waiting for input
@@ -47,7 +47,7 @@ cmd_status() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard status --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside status --help' for usage."
         ;;
       *)
         shift
@@ -55,9 +55,9 @@ cmd_status() {
     esac
   done
 
-  require_wizard_session
+  require_broadside_session
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
 
   show_status() {
     local panes

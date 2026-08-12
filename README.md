@@ -1,16 +1,18 @@
-# tmux-wizard
+# Broadside
 
-Deploy AI agents across your codebase in parallel.
+Fans one prompt out to a fleet of AI coding agents in tmux panes, then collects their work.
 
 ```bash
-wizard launch ~/projects --model haiku
-wizard broadcast "Create README.md if missing"
-wizard wait && wizard capture
+broadside launch ~/projects --model haiku
+broadside broadcast "Create README.md if missing"
+broadside wait && broadside capture
 ```
 
 ## What is this?
 
-tmux-wizard lets you spawn AI agent instances across multiple directories simultaneously. Run the same prompt across 6 projects at once, capture all outputs, and aggregate results.
+I kept opening one terminal tab per repo to run the same chore across all of them, so I wrote Broadside. It gives each directory its own tmux pane, starts an AI coding CLI in every pane, sends them all the same prompt, then waits for them to go idle and collects the output into one summary.
+
+Everything runs in a plain tmux session you can attach to, so you watch the agents work instead of waiting on a black box. There is no daemon and no server. The whole thing is Bash on top of `tmux send-keys` and `tmux capture-pane`.
 
 **Use cases:**
 
@@ -32,42 +34,42 @@ tmux-wizard lets you spawn AI agent instances across multiple directories simult
 
 ## Providers
 
-By default, `wizard launch` runs `claude` in each pane. You can select a different provider:
+By default, `broadside launch` runs `claude` in each pane. You can select a different provider:
 
 ```bash
-wizard launch --codex --model gpt-4.1
-wizard launch --gemini --model gemini-1.5-pro
-wizard launch --opencode --model opencode-1
+broadside launch --codex --model gpt-4.1
+broadside launch --gemini --model gemini-1.5-pro
+broadside launch --opencode --model opencode-1
 ```
 
 ## Installation
 
 ```bash
-git clone https://github.com/dallascrilley/tmux-wizard.git
-cd tmux-wizard
+git clone https://github.com/dallascrilley/broadside.git
+cd broadside
 ./install.sh
 ```
 
-This installs `wizard` to `~/.local/bin/` and copies built-in recipes to `~/.config/tmux-wizard/recipes/`.
+This installs `broadside` to `~/.local/bin/` and copies built-in recipes to `~/.config/broadside/recipes/`.
 
 ## Quick Start
 
 ```bash
 # Launch Claude in each subdirectory
 cd ~/projects
-wizard launch
+broadside launch
 
 # Send a prompt to ALL panes simultaneously
-wizard broadcast "Check if this project has a README. If not, create one."
+broadside broadcast "Check if this project has a README. If not, create one."
 
 # Wait for all agents to finish
-wizard wait
+broadside wait
 
 # Capture outputs
-wizard capture
+broadside capture
 
 # Get a summary
-wizard aggregate --format summary
+broadside aggregate --format summary
 ```
 
 See [QUICKSTART.md](QUICKSTART.md) for more examples.
@@ -76,24 +78,24 @@ See [QUICKSTART.md](QUICKSTART.md) for more examples.
 
 | Command                     | Description                           |
 | --------------------------- | ------------------------------------- |
-| `wizard launch [dir]`       | Spawn AI agents in directories        |
-| `wizard resume`             | Re-attach to existing wizard session  |
-| `wizard broadcast <prompt>` | Send prompt to all panes              |
-| `wizard dispatch`           | Send unique prompts to each pane      |
-| `wizard capture`            | Capture output from panes             |
-| `wizard status`             | Show pane status (idle/busy)          |
-| `wizard monitor`            | Live dashboard view of all panes      |
-| `wizard wait`               | Block until all panes idle            |
-| `wizard recipe`             | Manage saved workflows                |
-| `wizard plan`               | Run multi-session plan (JSON)         |
-| `wizard pipeline`           | Run launch→broadcast→wait→capture→aggregate |
-| `wizard aggregate`          | Combine outputs into summary          |
-| `wizard report`             | Generate HTML diff report             |
-| `wizard cleanup`            | Remove merged worktrees and branches  |
-| `wizard events`             | View structured event log             |
-| `wizard kill`               | Kill wizard session                   |
+| `broadside launch [dir]`       | Spawn AI agents in directories        |
+| `broadside resume`             | Re-attach to existing broadside session  |
+| `broadside broadcast <prompt>` | Send prompt to all panes              |
+| `broadside dispatch`           | Send unique prompts to each pane      |
+| `broadside capture`            | Capture output from panes             |
+| `broadside status`             | Show pane status (idle/busy)          |
+| `broadside monitor`            | Live dashboard view of all panes      |
+| `broadside wait`               | Block until all panes idle            |
+| `broadside recipe`             | Manage saved workflows                |
+| `broadside plan`               | Run multi-session plan (JSON)         |
+| `broadside pipeline`           | Run launch→broadcast→wait→capture→aggregate |
+| `broadside aggregate`          | Combine outputs into summary          |
+| `broadside report`             | Generate HTML diff report             |
+| `broadside cleanup`            | Remove merged worktrees and branches  |
+| `broadside events`             | View structured event log             |
+| `broadside kill`               | Kill broadside session                   |
 
-Run `wizard <command> --help` for detailed usage.
+Run `broadside <command> --help` for detailed usage.
 
 ## Features
 
@@ -103,13 +105,13 @@ Commands support automatic retry with exponential backoff:
 
 ```bash
 # Retry failed broadcast up to 3 times
-wizard broadcast "Create README" --retries 3
+broadside broadcast "Create README" --retries 3
 
 # Retry failed captures
-wizard capture --retries 3
+broadside capture --retries 3
 
 # Retry in pipeline
-wizard pipeline --retries 3
+broadside pipeline --retries 3
 ```
 
 ### Workflow Callbacks
@@ -118,25 +120,25 @@ Execute commands when workflows complete:
 
 ```bash
 # Run notification after completion
-wizard wait --on-complete 'notify "All agents finished"'
+broadside wait --on-complete 'notify "All agents finished"'
 
 # Chain workflows
-wizard pipeline --on-complete 'wizard report --format html'
+broadside pipeline --on-complete 'broadside report --format html'
 ```
 
 ### Event Logging
 
-All wizard operations are logged to `~/.config/tmux-wizard/events.jsonl`:
+All broadside operations are logged to `~/.config/broadside/events.jsonl`:
 
 ```bash
 # View recent events
-wizard events --tail 10
+broadside events --tail 10
 
 # Filter by type
-wizard events --type command
+broadside events --type command
 
 # Watch live
-wizard events --follow
+broadside events --follow
 ```
 
 ## Recipes
@@ -145,13 +147,13 @@ Save and replay common workflows:
 
 ```bash
 # List available recipes
-wizard recipe list
+broadside recipe list
 
 # Run a built-in recipe
-wizard recipe run readme-check
+broadside recipe run readme-check
 
 # Save your current session as a recipe
-wizard recipe save my-workflow
+broadside recipe save my-workflow
 ```
 
 **Built-in recipes:**
@@ -166,16 +168,16 @@ wizard recipe save my-workflow
 Spin up one worktree per PR/issue and let each agent tackle a different item:
 
 ```bash
-wizard recipe run pr-issue-worktrees --items "pr:123,issue:456"
+broadside recipe run pr-issue-worktrees --items "pr:123,issue:456"
 ```
 
 Optional overrides:
 
 ```bash
-wizard recipe run pr-issue-worktrees \
+broadside recipe run pr-issue-worktrees \
   --items "pr:123,issue:456" \
-  --worktree-dir .wizard-worktrees \
-  --worktree-branch-prefix wizard \
+  --worktree-dir .broadside-worktrees \
+  --worktree-branch-prefix broadside \
   --worktree-base origin/main
 ```
 
@@ -195,24 +197,24 @@ This guide covers:
 Choose the right model for your task:
 
 ```bash
-wizard launch --model haiku   # Fast, cheap (default)
-wizard launch --model sonnet  # Balanced
-wizard launch --model opus    # Most capable
+broadside launch --model haiku   # Fast, cheap (default)
+broadside launch --model sonnet  # Balanced
+broadside launch --model opus    # Most capable
 
 # Provider-specific models
-wizard launch --codex --model gpt-4.1
-wizard launch --gemini --model gemini-1.5-pro
+broadside launch --codex --model gpt-4.1
+broadside launch --gemini --model gemini-1.5-pro
 ```
 
 ## Configuration
 
 Environment variables:
 
-- `WIZARD_MODEL` — Default model (default: `haiku`)
-- `WIZARD_PROVIDER` — Default provider (default: `claude`)
-- `WIZARD_MAX_PANES` — Maximum panes (default: `8`)
-- `WIZARD_RECIPES_DIR` — Recipe directory
-- `WIZARD_EVENTS_ENABLED` — Enable event logging (default: `true`)
+- `BROADSIDE_MODEL` — Default model (default: `haiku`)
+- `BROADSIDE_PROVIDER` — Default provider (default: `claude`)
+- `BROADSIDE_MAX_PANES` — Maximum panes (default: `8`)
+- `BROADSIDE_RECIPES_DIR` — Recipe directory
+- `BROADSIDE_EVENTS_ENABLED` — Enable event logging (default: `true`)
 
 ## Examples
 
@@ -220,25 +222,25 @@ Environment variables:
 
 ```bash
 cd ~/projects
-wizard launch --model haiku
-wizard broadcast "Analyze this codebase and create a comprehensive README.md"
-wizard wait --timeout 600
-wizard capture -o ./docs-output
+broadside launch --model haiku
+broadside broadcast "Analyze this codebase and create a comprehensive README.md"
+broadside wait --timeout 600
+broadside capture -o ./docs-output
 ```
 
 ### Security audit
 
 ```bash
-wizard launch --pattern 'apps/*' --model sonnet
-wizard broadcast "Perform a security audit. Check for: hardcoded secrets, SQL injection, XSS vulnerabilities."
-wizard wait
-wizard aggregate --format summary -o security-report.md
+broadside launch --pattern 'apps/*' --model sonnet
+broadside broadcast "Perform a security audit. Check for: hardcoded secrets, SQL injection, XSS vulnerabilities."
+broadside wait
+broadside aggregate --format summary -o security-report.md
 ```
 
 ### Morning standup prep
 
 ```bash
-wizard recipe run git-status
+broadside recipe run git-status
 # Shows uncommitted work, branch status across all projects
 ```
 
@@ -258,4 +260,4 @@ Current version: **1.0.0**
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
