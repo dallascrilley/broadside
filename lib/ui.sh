@@ -2,16 +2,19 @@
 # UI helpers: colors, logging, and output formatting
 # shellcheck disable=SC2034
 
-# Colors (respect NO_COLOR)
-if [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-}" != "dumb" ]]; then
-  RED='\033[0;31m'
-  GREEN='\033[0;32m'
-  YELLOW='\033[0;33m'
-  BLUE='\033[0;34m'
-  CYAN='\033[0;36m'
-  BOLD='\033[1m'
-  DIM='\033[2m'
-  NC='\033[0m' # No Color
+# Colors (respect NO_COLOR, dumb terminals, and non-tty stdout).
+# Values use ANSI-C quoting ($'...') so they hold real escape bytes. That keeps
+# `echo -e` working and also makes them render inside plain `cat <<EOF` heredocs
+# (every `usage()` in this repo), which would otherwise print literal \033.
+if [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-}" != "dumb" ]] && [[ -t 1 ]]; then
+  RED=$'\033[0;31m'
+  GREEN=$'\033[0;32m'
+  YELLOW=$'\033[0;33m'
+  BLUE=$'\033[0;34m'
+  CYAN=$'\033[0;36m'
+  BOLD=$'\033[1m'
+  DIM=$'\033[2m'
+  NC=$'\033[0m' # No Color
 else
   RED='' GREEN='' YELLOW='' BLUE='' CYAN='' BOLD='' DIM='' NC=''
 fi

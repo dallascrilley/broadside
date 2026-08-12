@@ -231,7 +231,10 @@ cmd_pipeline() {
   [[ "$DRY_RUN" == "true" ]] && broadside_cmd+=("--dry-run")
   [[ "$BROADSIDE_EVENTS_ENABLED" != "true" ]] && broadside_cmd+=("--events-off")
   [[ -n "${BROADSIDE_SESSION:-}" ]] && broadside_cmd+=("--session" "$BROADSIDE_SESSION")
-  if [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-}" != "dumb" ]] && \
+  # Forward --no-color only when the palette was cleared by the flag, not by an
+  # environment the child detects for itself (NO_COLOR, TERM=dumb, non-tty).
+  # Conditions must stay in sync with lib/ui.sh.
+  if [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-}" != "dumb" ]] && [[ -t 1 ]] && \
      [[ -z "$RED" && -z "$GREEN" && -z "$BLUE" ]]; then
     broadside_cmd+=("--no-color")
   fi
