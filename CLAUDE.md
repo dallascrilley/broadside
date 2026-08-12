@@ -79,12 +79,15 @@ shellcheck broadside lib/common.sh commands/*.sh
 
 ## Testing
 
-Tests are located in `tests/` and use bats (Bash Automated Testing System):
+Tests are plain bash scripts in `tests/*.test.sh` (no bats):
 
 ```bash
 # Run all tests
-bats tests/
+./scripts/test
 
-# Run specific test file
-bats tests/test_broadcast.bats
+# Full QA gate (shellcheck + tests), as CI runs it
+QA_STRICT=1 ./scripts/qa
+
+# Run a specific test file
+bash tests/broadcast.test.sh
 ```
