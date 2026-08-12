@@ -1,12 +1,12 @@
 #!/bin/bash
-# wizard metrics - Display and export metrics
+# broadside metrics - Display and export metrics
 
 cmd_metrics_usage() {
   cat <<EOF
-${BOLD}wizard metrics${NC} - Show metrics for wizard sessions
+${BOLD}broadside metrics${NC} - Show metrics for broadside sessions
 
 ${BOLD}USAGE${NC}
-  wizard metrics [flags]
+  broadside metrics [flags]
 
 ${BOLD}FLAGS${NC}
   --json               Output raw metrics JSON
@@ -35,7 +35,7 @@ cmd_metrics() {
         exit 0
         ;;
       *)
-        die 2 "Unknown flag: $1. Run 'wizard metrics --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside metrics --help' for usage."
         ;;
     esac
   done

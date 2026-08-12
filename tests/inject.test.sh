@@ -39,7 +39,7 @@ chmod +x "$BIN_DIR/tmux"
 export PATH="$BIN_DIR:$PATH"
 export TMUX_LOG
 export HOME="$TMP_DIR/home"
-export WIZARD_SESSION="wizard-test"
+export BROADSIDE_SESSION="broadside-test"
 mkdir -p "$HOME"
 
 # shellcheck source=../lib/common.sh

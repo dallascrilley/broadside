@@ -87,7 +87,7 @@ source "$ROOT_DIR/commands/test.sh"
 
 cmd_test --runner jest --max 3 --dir "$PROJECT_DIR" --no-attach >/dev/null
 
-RUN_DIR="$(cat "$HOME/.config/tmux-wizard/last-test-run")"
+RUN_DIR="$(cat "$HOME/.config/broadside/last-test-run")"
 if [[ ! -f "$RUN_DIR/aggregate.json" ]]; then
   echo "FAIL: aggregate.json not created"
   exit 1

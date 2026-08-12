@@ -1,8 +1,8 @@
-#compdef wizard
-# Zsh completion for wizard (tmux-wizard)
+#compdef broadside
+# Zsh completion for broadside
 # Place in $fpath or source directly
 
-_wizard() {
+_broadside() {
   local -a commands
   commands=(
     'launch:Spawn a provider in directories'
@@ -22,7 +22,7 @@ _wizard() {
     'inject:Send context to panes'
     'escalations:List/view escalated errors'
     'msg:Publish/subscribe messages'
-    'kill:Kill the wizard session'
+    'kill:Kill the broadside session'
     'cleanup:Remove merged worktrees and branches'
     'events:View structured event log'
     'completion:Print shell completion script'
@@ -42,7 +42,7 @@ _wizard() {
 
   case $state in
     cmds)
-      _describe -t commands 'wizard commands' commands
+      _describe -t commands 'broadside commands' commands
       ;;
     args)
       case $words[1] in
@@ -249,4 +249,4 @@ _wizard() {
   esac
 }
 
-_wizard "$@"
+_broadside "$@"

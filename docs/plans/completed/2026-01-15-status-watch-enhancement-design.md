@@ -2,11 +2,11 @@
 
 **Date:** 2026-01-15
 **Status:** Approved
-**GitHub Issue:** [#12 - FEAT-002: Live TUI Dashboard](https://github.com/dallascrilley/tmux-wizard/issues/12)
+**GitHub Issue:** [#12 - FEAT-002: Live TUI Dashboard](https://github.com/dallascrilley/broadside/issues/12)
 
 ## Overview
 
-Enhance `wizard status --watch` with a "Last Output" column and smoother flicker-free rendering. This replaces the original plan for a separate `wizard monitor` command - YAGNI applied.
+Enhance `broadside status --watch` with a "Last Output" column and smoother flicker-free rendering. This replaces the original plan for a separate `broadside monitor` command - YAGNI applied.
 
 ## Changes Summary
 
@@ -121,7 +121,7 @@ json_escape() {
 ## Output Format
 
 ```
-Session: wizard-myproject
+Session: broadside-myproject
 
   DIRECTORY            STATUS       LAST OUTPUT
   ────────────────────────────────────────────────────────────────────

@@ -34,7 +34,7 @@ source "$ROOT_DIR/commands/launch.sh"
 BASE_DIR="$TMP_DIR/projects"
 mkdir -p "$BASE_DIR/app-one"
 
-export WIZARD_SESSION="custom-session"
+export BROADSIDE_SESSION="custom-session"
 cmd_launch "$BASE_DIR" --no-attach
 
 grep -q "new-session -d -s custom-session" "$TMUX_LOG"

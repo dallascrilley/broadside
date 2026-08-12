@@ -1,16 +1,16 @@
-# Quick Start Guide
+# Broadside Quick Start
 
-Get up and running with tmux-wizard in 5 minutes.
+Fan one prompt out to a fleet of AI coding agents in tmux panes, then collect their work. This guide gets you there in 5 minutes.
 
 ## Install
 
 ```bash
-git clone https://github.com/dallascrilley/tmux-wizard.git
-cd tmux-wizard
+git clone https://github.com/dallascrilley/broadside.git
+cd broadside
 ./install.sh
 ```
 
-## Your First Wizard Session
+## Your First Broadside Session
 
 ### 1. Navigate to a directory with subdirectories
 
@@ -21,7 +21,7 @@ cd ~/projects  # or any folder with multiple project folders
 ### 2. Launch Claude in all subdirectories
 
 ```bash
-wizard launch
+broadside launch
 ```
 
 This creates a tmux session with one pane per subdirectory, each running Claude CLI.
@@ -29,29 +29,29 @@ This creates a tmux session with one pane per subdirectory, each running Claude 
 ### 3. Send a prompt to ALL panes at once
 
 ```bash
-wizard broadcast "What does this project do? Give a one-sentence summary."
+broadside broadcast "What does this project do? Give a one-sentence summary."
 ```
 
 ### 4. Watch the magic
 
-All Claude instances process your prompt simultaneously. Use `wizard status` to monitor:
+All Claude instances process your prompt simultaneously. Use `broadside status` to monitor:
 
 ```bash
-wizard status --watch
+broadside status --watch
 ```
 
 ### 5. Capture the results
 
 ```bash
-wizard capture
+broadside capture
 ```
 
-Outputs saved to `./wizard-output/<timestamp>/`
+Outputs saved to `./broadside-output/<timestamp>/`
 
 ### 6. Clean up
 
 ```bash
-wizard kill
+broadside kill
 ```
 
 ## One-Command Workflow
@@ -59,7 +59,7 @@ wizard kill
 Use `pipeline` to run the entire workflow in one command:
 
 ```bash
-wizard pipeline --prompt "Create README.md if missing" --model haiku
+broadside pipeline --prompt "Create README.md if missing" --model haiku
 ```
 
 This automatically runs: launch → broadcast → wait → capture → aggregate
@@ -70,43 +70,43 @@ This automatically runs: launch → broadcast → wait → capture → aggregate
 
 ```bash
 cd ~/projects
-wizard launch --model haiku
-wizard broadcast "Check if README.md exists. If not, create one with project name, description, install instructions, and usage."
-wizard wait --timeout 300
-wizard capture
+broadside launch --model haiku
+broadside broadcast "Check if README.md exists. If not, create one with project name, description, install instructions, and usage."
+broadside wait --timeout 300
+broadside capture
 ```
 
 Or use the pipeline:
 
 ```bash
-wizard pipeline --prompt "Check if README.md exists. If not, create one." --model haiku
+broadside pipeline --prompt "Check if README.md exists. If not, create one." --model haiku
 ```
 
 ### Dependency Audit
 
 ```bash
-wizard launch
-wizard broadcast "Run 'npm outdated' or equivalent. List any outdated or vulnerable packages."
-wizard wait
-wizard aggregate --format summary
+broadside launch
+broadside broadcast "Run 'npm outdated' or equivalent. List any outdated or vulnerable packages."
+broadside wait
+broadside aggregate --format summary
 ```
 
 ### Git Status Check
 
 ```bash
-wizard launch
-wizard broadcast "Run 'git status'. Report: current branch, uncommitted changes, commits ahead/behind."
-wizard wait
-wizard capture --stdout
+broadside launch
+broadside broadcast "Run 'git status'. Report: current branch, uncommitted changes, commits ahead/behind."
+broadside wait
+broadside capture --stdout
 ```
 
 ### Security Scan
 
 ```bash
-wizard launch --model sonnet  # Use smarter model for security
-wizard broadcast "Scan for security issues: hardcoded secrets, SQL injection, XSS, insecure dependencies."
-wizard wait --timeout 600
-wizard aggregate -o security-report.md
+broadside launch --model sonnet  # Use smarter model for security
+broadside broadcast "Scan for security issues: hardcoded secrets, SQL injection, XSS, insecure dependencies."
+broadside wait --timeout 600
+broadside aggregate -o security-report.md
 ```
 
 ## Using Recipes
@@ -116,28 +116,28 @@ Recipes let you save and replay workflows.
 ### List available recipes
 
 ```bash
-wizard recipe list
+broadside recipe list
 ```
 
 ### Run a built-in recipe
 
 ```bash
-wizard recipe run readme-check
-wizard recipe run dep-audit
-wizard recipe run git-status
+broadside recipe run readme-check
+broadside recipe run dep-audit
+broadside recipe run git-status
 ```
 
 ### Create your own recipe
 
 ```bash
 # First, launch and configure a session
-wizard launch --model haiku --pattern 'packages/*'
+broadside launch --model haiku --pattern 'packages/*'
 
 # Save it
-wizard recipe save my-workflow
+broadside recipe save my-workflow
 
 # Edit the recipe to add a prompt
-nano ~/.config/tmux-wizard/recipes/my-workflow.yaml
+nano ~/.config/broadside/recipes/my-workflow.yaml
 ```
 
 Recipe format:
@@ -156,17 +156,17 @@ prompt: |
 ### Run your recipe
 
 ```bash
-wizard recipe run my-workflow
+broadside recipe run my-workflow
 ```
 
 ## Advanced Features
 
 ### Resume Existing Session
 
-If you detached from a wizard session, re-attach:
+If you detached from a broadside session, re-attach:
 
 ```bash
-wizard resume
+broadside resume
 ```
 
 ### Send Different Prompts to Each Pane
@@ -174,8 +174,8 @@ wizard resume
 Use `dispatch` to send unique prompts per pane:
 
 ```bash
-wizard dispatch  # Interactive: enter prompt for each pane
-wizard dispatch --file prompts.txt  # One prompt per line
+broadside dispatch  # Interactive: enter prompt for each pane
+broadside dispatch --file prompts.txt  # One prompt per line
 ```
 
 ### Live Monitoring
@@ -183,19 +183,19 @@ wizard dispatch --file prompts.txt  # One prompt per line
 Watch all panes in a live dashboard:
 
 ```bash
-wizard monitor
+broadside monitor
 ```
 
 Shows idle/busy status, last output, and updates in real-time.
 
 ### View Event Log
 
-All wizard operations are logged:
+All broadside operations are logged:
 
 ```bash
-wizard events --tail 20  # Last 20 events
-wizard events --type command  # Filter by type
-wizard events --follow  # Live tail
+broadside events --tail 20  # Last 20 events
+broadside events --type command  # Filter by type
+broadside events --follow  # Live tail
 ```
 
 ### Retry Failed Operations
@@ -203,9 +203,9 @@ wizard events --follow  # Live tail
 Commands support automatic retry with exponential backoff:
 
 ```bash
-wizard broadcast "Create README" --retries 3
-wizard capture --retries 3
-wizard pipeline --retries 3
+broadside broadcast "Create README" --retries 3
+broadside capture --retries 3
+broadside pipeline --retries 3
 ```
 
 ### Workflow Callbacks
@@ -213,8 +213,8 @@ wizard pipeline --retries 3
 Run commands when workflows complete:
 
 ```bash
-wizard wait --on-complete 'notify "All agents finished"'
-wizard pipeline --on-complete 'wizard report --format html'
+broadside wait --on-complete 'notify "All agents finished"'
+broadside pipeline --on-complete 'broadside report --format html'
 ```
 
 ### Cleanup Merged Worktrees
@@ -222,7 +222,7 @@ wizard pipeline --on-complete 'wizard report --format html'
 After parallel feature development with worktrees:
 
 ```bash
-wizard cleanup  # Removes merged worktrees and branches
+broadside cleanup  # Removes merged worktrees and branches
 ```
 
 ## Tips
@@ -236,18 +236,18 @@ wizard cleanup  # Removes merged worktrees and branches
 | `opus`   | Complex analysis, nuanced tasks | Slow   | High   |
 
 ```bash
-wizard launch --model haiku   # Default, good for most bulk ops
-wizard launch --model opus    # For complex tasks
+broadside launch --model haiku   # Default, good for most bulk ops
+broadside launch --model opus    # For complex tasks
 ```
 
 ### Provider Selection
 
-By default, `wizard launch` runs Claude CLI (`claude`). You can select a different provider:
+By default, `broadside launch` runs Claude CLI (`claude`). You can select a different provider:
 
 ```bash
-wizard launch --codex --model gpt-4.1
-wizard launch --gemini --model gemini-1.5-pro
-wizard launch --opencode --model opencode-1
+broadside launch --codex --model gpt-4.1
+broadside launch --gemini --model gemini-1.5-pro
+broadside launch --opencode --model opencode-1
 ```
 
 ### Pattern Matching
@@ -255,9 +255,9 @@ wizard launch --opencode --model opencode-1
 Target specific directories:
 
 ```bash
-wizard launch --pattern 'apps/*'        # Only apps/ subdirs
-wizard launch --pattern 'packages/*'    # Only packages/ subdirs
-wizard launch --pattern '*-service'     # Dirs ending in -service
+broadside launch --pattern 'apps/*'        # Only apps/ subdirs
+broadside launch --pattern 'packages/*'    # Only packages/ subdirs
+broadside launch --pattern '*-service'     # Dirs ending in -service
 ```
 
 ### Limit Panes
@@ -265,7 +265,7 @@ wizard launch --pattern '*-service'     # Dirs ending in -service
 Don't overwhelm your terminal:
 
 ```bash
-wizard launch --max 4  # Only 4 panes instead of default 6
+broadside launch --max 4  # Only 4 panes instead of default 6
 ```
 
 ### Scripted Usage
@@ -273,17 +273,17 @@ wizard launch --max 4  # Only 4 panes instead of default 6
 Chain commands for automation:
 
 ```bash
-wizard launch --model haiku --no-attach
-wizard broadcast -y "Generate README"
-wizard wait --timeout 300 --on-complete 'wizard aggregate --format summary -o report.md'
-wizard capture -o ./output
-wizard kill -y
+broadside launch --model haiku --no-attach
+broadside broadcast -y "Generate README"
+broadside wait --timeout 300 --on-complete 'broadside aggregate --format summary -o report.md'
+broadside capture -o ./output
+broadside kill -y
 ```
 
 Or use pipeline for simpler automation:
 
 ```bash
-wizard pipeline \
+broadside pipeline \
   --prompt "Generate README" \
   --model haiku \
   --retries 3 \
@@ -293,10 +293,10 @@ wizard pipeline \
 ### Output Formats
 
 ```bash
-wizard aggregate --format summary  # Claude summarizes all outputs
-wizard aggregate --format diff     # Show differences between outputs
-wizard aggregate --format concat   # Simple concatenation
-wizard report --format html        # HTML diff report with syntax highlighting
+broadside aggregate --format summary  # Claude summarizes all outputs
+broadside aggregate --format diff     # Show differences between outputs
+broadside aggregate --format concat   # Simple concatenation
+broadside report --format html        # HTML diff report with syntax highlighting
 ```
 
 ## Troubleshooting
@@ -308,29 +308,29 @@ Install from: https://claude.ai/download
 Or use a different provider:
 
 ```bash
-wizard launch --codex --model gpt-4.1
-wizard launch --gemini --model gemini-1.5-pro
+broadside launch --codex --model gpt-4.1
+broadside launch --gemini --model gemini-1.5-pro
 ```
 
-### "No wizard session active"
+### "No broadside session active"
 
-Run `wizard launch` first, or use `wizard resume` if you detached.
+Run `broadside launch` first, or use `broadside resume` if you detached.
 
 ### Panes stuck as "busy"
 
-Claude might be processing. Use `wizard monitor` for live view, or `wizard wait --timeout 60` with a timeout.
+Claude might be processing. Use `broadside monitor` for live view, or `broadside wait --timeout 60` with a timeout.
 
 ### Check what went wrong
 
 View event log for debugging:
 
 ```bash
-wizard events --tail 50
-wizard events --type error
+broadside events --tail 50
+broadside events --type error
 ```
 
 ## Next Steps
 
-- Explore `wizard <command> --help` for all options
+- Explore `broadside <command> --help` for all options
 - Create custom recipes for your common workflows
 - Check the [README](README.md) for more examples

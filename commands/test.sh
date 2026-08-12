@@ -1,37 +1,37 @@
 #!/bin/bash
-# wizard test - Parallel test runner across panes
+# broadside test - Parallel test runner across panes
 
 cmd_test_usage() {
   cat <<EOF
-${BOLD}wizard test${NC} - Run test suites in parallel across panes
+${BOLD}broadside test${NC} - Run test suites in parallel across panes
 
 ${BOLD}USAGE${NC}
-  wizard test --runner <jest|pytest|go> [flags]
-  wizard test aggregate [--run-dir <dir>]
+  broadside test --runner <jest|pytest|go> [flags]
+  broadside test aggregate [--run-dir <dir>]
 
 ${BOLD}FLAGS${NC}
   --runner <name>      Test runner (jest|pytest|go)
   --dir <path>         Project directory (default: .)
-  --max <n>            Max panes (default: WIZARD_MAX_PANES)
+  --max <n>            Max panes (default: BROADSIDE_MAX_PANES)
   --timeout <sec>      Timeout waiting for completion (0 = no timeout)
   --session <name>     Session name override
   --no-attach          Do not attach after launch (default)
   -h, --help           Show this help
 
 ${BOLD}NOTES${NC}
-  • Results stored under ~/.config/tmux-wizard/test-runs/
-  • Last run directory stored in ~/.config/tmux-wizard/last-test-run
+  • Results stored under ~/.config/broadside/test-runs/
+  • Last run directory stored in ~/.config/broadside/last-test-run
   • Override runner command via:
-      WIZARD_TEST_JEST_CMD, WIZARD_TEST_PYTEST_CMD, WIZARD_TEST_GO_CMD
+      BROADSIDE_TEST_JEST_CMD, BROADSIDE_TEST_PYTEST_CMD, BROADSIDE_TEST_GO_CMD
 EOF
 }
 
 _test_runner_cmd() {
   local runner=$1
   case "$runner" in
-    jest) echo "${WIZARD_TEST_JEST_CMD:-jest}" ;;
-    pytest) echo "${WIZARD_TEST_PYTEST_CMD:-pytest}" ;;
-    go) echo "${WIZARD_TEST_GO_CMD:-go}" ;;
+    jest) echo "${BROADSIDE_TEST_JEST_CMD:-jest}" ;;
+    pytest) echo "${BROADSIDE_TEST_PYTEST_CMD:-pytest}" ;;
+    go) echo "${BROADSIDE_TEST_GO_CMD:-go}" ;;
     *) return 1 ;;
   esac
 }
@@ -395,13 +395,13 @@ cmd_test_run() {
         exit 0
         ;;
       *)
-        die 2 "Unknown flag: $1. Run 'wizard test --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside test --help' for usage."
         ;;
     esac
   done
 
   if [[ -z "$runner" ]]; then
-    die 2 "Missing --runner. Run 'wizard test --help' for usage."
+    die 2 "Missing --runner. Run 'broadside test --help' for usage."
   fi
 
   if ! _test_runner_cmd "$runner" >/dev/null 2>&1; then
@@ -439,7 +439,7 @@ cmd_test_run() {
   if [[ -z "$session_name" ]]; then
     local base
     base=$(basename "$dir")
-    session_name="wizard-test-$base"
+    session_name="broadside-test-$base"
   fi
 
   tmux kill-session -t "$session_name" 2>/dev/null || true
@@ -523,7 +523,7 @@ cmd_test_aggregate() {
         exit 0
         ;;
       *)
-        die 2 "Unknown flag: $1. Run 'wizard test aggregate --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside test aggregate --help' for usage."
         ;;
     esac
   done
@@ -587,7 +587,7 @@ cmd_test() {
       cmd_test_aggregate "$@"
       ;;
     *)
-      die 2 "Unknown test command: $subcmd. Run 'wizard test --help' for usage."
+      die 2 "Unknown test command: $subcmd. Run 'broadside test --help' for usage."
       ;;
   esac
 }

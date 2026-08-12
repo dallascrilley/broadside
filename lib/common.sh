@@ -1,5 +1,5 @@
 #!/bin/bash
-# Common utilities for tmux-wizard
+# Common utilities for broadside
 # shellcheck disable=SC2034
 
 # Resolve script root directory if not set
@@ -8,21 +8,21 @@ if [[ -z "${SCRIPT_DIR:-}" ]]; then
 fi
 
 # Version
-export WIZARD_VERSION="1.0.0"
+export BROADSIDE_VERSION="1.0.0"
 
 # Defaults (exported for subcommands)
-export DEFAULT_MODEL="${WIZARD_MODEL:-haiku}"
-export DEFAULT_PROVIDER="${WIZARD_PROVIDER:-claude}"
-export DEFAULT_MAX_PANES="${WIZARD_MAX_PANES:-8}"
-RECIPES_DIR="${WIZARD_RECIPES_DIR:-$HOME/.config/tmux-wizard/recipes}"
-CONFIG_DIR="${HOME}/.config/tmux-wizard"
+export DEFAULT_MODEL="${BROADSIDE_MODEL:-haiku}"
+export DEFAULT_PROVIDER="${BROADSIDE_PROVIDER:-claude}"
+export DEFAULT_MAX_PANES="${BROADSIDE_MAX_PANES:-8}"
+RECIPES_DIR="${BROADSIDE_RECIPES_DIR:-$HOME/.config/broadside/recipes}"
+CONFIG_DIR="${HOME}/.config/broadside"
 MESSAGE_BUS_DIR="${CONFIG_DIR}/message-bus"
 METRICS_FILE="${CONFIG_DIR}/metrics.json"
 ESCALATIONS_DIR="${CONFIG_DIR}/escalations"
 PIPELINE_STATUS_FILE="${CONFIG_DIR}/pipeline-status.json"
-SESSION_PREFIX="wizard"
-WIZARD_EVENTS_FILE="$CONFIG_DIR/events.jsonl"
-WIZARD_EVENTS_ENABLED="${WIZARD_EVENTS_ENABLED:-true}"
+SESSION_PREFIX="broadside"
+BROADSIDE_EVENTS_FILE="$CONFIG_DIR/events.jsonl"
+BROADSIDE_EVENTS_ENABLED="${BROADSIDE_EVENTS_ENABLED:-true}"
 
 # UI: colors, logging, die()
 # shellcheck source=lib/ui.sh
@@ -57,7 +57,7 @@ source "$SCRIPT_DIR/lib/escalations.sh"
 # shellcheck source=lib/pipeline_status.sh
 source "$SCRIPT_DIR/lib/pipeline_status.sh"
 
-# Backward-compat alias used by wizard main for aggregate command
+# Backward-compat alias used by broadside main for aggregate command
 check_claude() { provider_claude_check; }
 
 tmux_attach_or_switch() {
@@ -73,11 +73,11 @@ tmux_attach_or_switch() {
   tmux attach -t "$session_name"
 }
 
-# Get current wizard session name (from state file, with tmux fallback)
-get_wizard_session() {
-  if [[ -n "${WIZARD_SESSION:-}" ]]; then
-    if tmux has-session -t "$WIZARD_SESSION" 2>/dev/null; then
-      echo "$WIZARD_SESSION"
+# Get current broadside session name (from state file, with tmux fallback)
+get_broadside_session() {
+  if [[ -n "${BROADSIDE_SESSION:-}" ]]; then
+    if tmux has-session -t "$BROADSIDE_SESSION" 2>/dev/null; then
+      echo "$BROADSIDE_SESSION"
       return
     fi
   fi
@@ -92,22 +92,22 @@ get_wizard_session() {
       return
     fi
   fi
-  # Fallback: find first wizard session
+  # Fallback: find first broadside session
   tmux list-sessions -F '#{session_name}' 2>/dev/null | grep "^${SESSION_PREFIX}-" | head -1
 }
 
-# Check if wizard session exists
-has_wizard_session() {
-  [[ -n "$(get_wizard_session)" ]]
+# Check if broadside session exists
+has_broadside_session() {
+  [[ -n "$(get_broadside_session)" ]]
 }
 
-# Require active wizard session
-require_wizard_session() {
-  if ! has_wizard_session; then
-    if [[ -n "${WIZARD_SESSION:-}" ]]; then
-      die 4 "No tmux session found: $WIZARD_SESSION"
+# Require active broadside session
+require_broadside_session() {
+  if ! has_broadside_session; then
+    if [[ -n "${BROADSIDE_SESSION:-}" ]]; then
+      die 4 "No tmux session found: $BROADSIDE_SESSION"
     fi
-    die 4 "No wizard session active. Run 'wizard launch' first."
+    die 4 "No broadside session active. Run 'broadside launch' first."
   fi
 }
 
@@ -218,14 +218,14 @@ output_json_array() {
 }
 
 # Pane status detection (shared by status, wait, broadcast)
-# Configurable idle-prompt regex — override WIZARD_IDLE_PATTERNS to extend
-WIZARD_IDLE_PATTERNS="${WIZARD_IDLE_PATTERNS:-(^>|^\\\$|^claude>|^codex>|^gemini>|^opencode>|Human:|You:|╭──|❯)}"
+# Configurable idle-prompt regex — override BROADSIDE_IDLE_PATTERNS to extend
+BROADSIDE_IDLE_PATTERNS="${BROADSIDE_IDLE_PATTERNS:-(^>|^\\\$|^claude>|^codex>|^gemini>|^opencode>|Human:|You:|╭──|❯)}"
 
 # Returns: "idle", "busy", or "exited"
 analyze_pane_content() {
   local content=$1
 
-  if echo "$content" | grep -qE "$WIZARD_IDLE_PATTERNS"; then
+  if echo "$content" | grep -qE "$BROADSIDE_IDLE_PATTERNS"; then
     echo "idle"
   else
     echo "busy"
@@ -266,7 +266,7 @@ get_last_output() {
     output=$(echo "$buffer" | grep -v '^[[:space:]]*$' | tail -1)
   else
     # When idle/exited: skip prompts, find last meaningful output
-    output=$(echo "$buffer" | grep -vE "^[[:space:]]*\$|${WIZARD_IDLE_PATTERNS}" | tail -1)
+    output=$(echo "$buffer" | grep -vE "^[[:space:]]*\$|${BROADSIDE_IDLE_PATTERNS}" | tail -1)
   fi
 
   # Truncate with ellipsis if needed

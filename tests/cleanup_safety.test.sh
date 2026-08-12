@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
 TMP_DIR="$(mktemp -d)"
 BIN_DIR="$TMP_DIR/bin"
-WORKTREE_ROOT="$TMP_DIR/wizard-worktrees"
+WORKTREE_ROOT="$TMP_DIR/broadside-worktrees"
 
 mkdir -p "$BIN_DIR"
 
@@ -25,9 +25,9 @@ echo "gitdir: /tmp/fake" > "$NO_PR_WT/.git"
 cat > "$BIN_DIR/git" <<'GIT'
 #!/bin/bash
 case "$*" in
-  *"issue-merged"*"rev-parse"*) echo "wizard/issue-merged" ;;
-  *"issue-open"*"rev-parse"*)   echo "wizard/issue-open" ;;
-  *"issue-nope"*"rev-parse"*)   echo "wizard/issue-nope" ;;
+  *"issue-merged"*"rev-parse"*) echo "broadside/issue-merged" ;;
+  *"issue-open"*"rev-parse"*)   echo "broadside/issue-open" ;;
+  *"issue-nope"*"rev-parse"*)   echo "broadside/issue-nope" ;;
   *"worktree remove"*)          exit 0 ;;
   *"worktree prune"*)           exit 0 ;;
   *"branch -D"*)                exit 0 ;;
@@ -41,9 +41,9 @@ cat > "$BIN_DIR/gh" <<'GH'
 #!/bin/bash
 # Extract branch from arguments
 ARGS="$*"
-if echo "$ARGS" | grep -q "wizard/issue-merged"; then
+if echo "$ARGS" | grep -q "broadside/issue-merged"; then
   echo "MERGED|42"
-elif echo "$ARGS" | grep -q "wizard/issue-open"; then
+elif echo "$ARGS" | grep -q "broadside/issue-open"; then
   echo "OPEN|99"
 else
   echo ""

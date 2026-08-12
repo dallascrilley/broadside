@@ -12,8 +12,8 @@ Two observability features that create new files with no conflicts. Can run in p
 
 | Issue                                                         | Feature                       | Files            | Effort |
 | ------------------------------------------------------------- | ----------------------------- | ---------------- | ------ |
-| [#12](https://github.com/dallascrilley/tmux-wizard/issues/12) | FEAT-002: TUI Dashboard       | new `monitor.sh` | Medium |
-| [#13](https://github.com/dallascrilley/tmux-wizard/issues/13) | FEAT-006: Visual Diff Reports | new `report.sh`  | Medium |
+| [#12](https://github.com/dallascrilley/broadside/issues/12) | FEAT-002: TUI Dashboard       | new `monitor.sh` | Medium |
+| [#13](https://github.com/dallascrilley/broadside/issues/13) | FEAT-006: Visual Diff Reports | new `report.sh`  | Medium |
 
 ---
 
@@ -44,14 +44,14 @@ git pull origin main
 ### Step 2: Launch Parallel Agents
 
 ```bash
-wizard recipe run pr-issue-worktrees --items "issue:12,issue:13"
+broadside recipe run pr-issue-worktrees --items "issue:12,issue:13"
 ```
 
 ### Step 3: Monitor Progress
 
 ```bash
-wizard status --watch
-wizard wait
+broadside status --watch
+broadside wait
 ```
 
 ### Step 4: Review PRs
@@ -72,7 +72,7 @@ gh pr merge 15 --squash --delete-branch
 ### Step 6: Cleanup
 
 ```bash
-rm -rf .wizard-worktrees
+rm -rf .broadside-worktrees
 git worktree prune
 git pull origin main
 ```
@@ -81,13 +81,13 @@ git pull origin main
 
 ## Agent Instructions
 
-Each agent receives a `.wizard-task` file with their assigned issue.
+Each agent receives a `.broadside-task` file with their assigned issue.
 
 Agents should:
 
 1. Read the issue fully (`gh issue view <n>`)
 2. Create the new command file
-3. Add routing in main `wizard` script
+3. Add routing in main `broadside` script
 4. Run `shellcheck` on new files
 5. Test the command manually
 6. Create PR with `gh pr create`
@@ -119,8 +119,8 @@ Agents should:
 Batch 2 is complete when:
 
 - [ ] Both PRs merged to main
-- [ ] `wizard monitor` displays live pane table
-- [ ] `wizard report` generates HTML diff report
+- [ ] `broadside monitor` displays live pane table
+- [ ] `broadside report` generates HTML diff report
 - [ ] No regressions in existing commands
 
 ---
@@ -129,13 +129,13 @@ Batch 2 is complete when:
 
 ```bash
 # Test TUI Dashboard
-wizard launch ~/test-projects --model haiku
-wizard monitor  # Should show table view
+broadside launch ~/test-projects --model haiku
+broadside monitor  # Should show table view
 
 # Test Visual Diff Reports
-wizard broadcast "Add a comment to README.md"
-wizard wait
-wizard report  # Should open HTML in browser
+broadside broadcast "Add a comment to README.md"
+broadside wait
+broadside report  # Should open HTML in browser
 ```
 
 ---

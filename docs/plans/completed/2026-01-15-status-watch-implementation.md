@@ -2,7 +2,7 @@
 
 **Date:** 2026-01-15
 **Design:** [status-watch-enhancement-design.md](./2026-01-15-status-watch-enhancement-design.md)
-**GitHub Issue:** [#12](https://github.com/dallascrilley/tmux-wizard/issues/12)
+**GitHub Issue:** [#12](https://github.com/dallascrilley/broadside/issues/12)
 
 ## Implementation Phases
 
@@ -63,7 +63,7 @@ get_last_output() {
 }
 ```
 
-**Verification:** Manual test with active wizard session.
+**Verification:** Manual test with active broadside session.
 
 ---
 
@@ -121,7 +121,7 @@ escaped_output=$(json_escape "$last_output")
 json_panes+="{\"pane_id\":\"$pane_id\",\"directory\":\"$dir_name\",\"path\":\"$pane_path\",\"status\":\"$status\",\"pid\":$pane_pid,\"last_output\":\"$escaped_output\"}"
 ```
 
-**Verification:** `wizard status --json | jq .` parses correctly with last_output field.
+**Verification:** `broadside status --json | jq .` parses correctly with last_output field.
 
 ---
 
@@ -129,9 +129,9 @@ json_panes+="{\"pane_id\":\"$pane_id\",\"directory\":\"$dir_name\",\"path\":\"$p
 
 1. Run shellcheck: `shellcheck commands/status.sh lib/common.sh`
 2. Test all modes:
-   - `wizard status` (single shot with last output)
-   - `wizard status --watch` (flicker-free, 1s refresh)
-   - `wizard status --json` (includes last_output)
+   - `broadside status` (single shot with last output)
+   - `broadside status --watch` (flicker-free, 1s refresh)
+   - `broadside status --json` (includes last_output)
 3. Update GitHub issue #12 with completion
 
 ---

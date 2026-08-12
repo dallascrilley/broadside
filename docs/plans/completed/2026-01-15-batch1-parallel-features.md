@@ -12,9 +12,9 @@ Three features from the core workflow automation brainstorm, selected for parall
 
 | Issue                                                       | Feature                   | Files                        | Effort  |
 | ----------------------------------------------------------- | ------------------------- | ---------------------------- | ------- |
-| [#5](https://github.com/dallascrilley/tmux-wizard/issues/5) | FEAT-007: JSON Output     | `capture.sh`, `aggregate.sh` | Low     |
-| [#6](https://github.com/dallascrilley/tmux-wizard/issues/6) | FEAT-001: Recipe Builder  | new `recipe_create.sh`       | Low-Med |
-| [#7](https://github.com/dallascrilley/tmux-wizard/issues/7) | FEAT-003: Smart Filtering | `launch.sh`, `common.sh`     | Low-Med |
+| [#5](https://github.com/dallascrilley/broadside/issues/5) | FEAT-007: JSON Output     | `capture.sh`, `aggregate.sh` | Low     |
+| [#6](https://github.com/dallascrilley/broadside/issues/6) | FEAT-001: Recipe Builder  | new `recipe_create.sh`       | Low-Med |
+| [#7](https://github.com/dallascrilley/broadside/issues/7) | FEAT-003: Smart Filtering | `launch.sh`, `common.sh`     | Low-Med |
 
 ---
 
@@ -22,32 +22,32 @@ Three features from the core workflow automation brainstorm, selected for parall
 
 ### Step 1: Launch Parallel Agents
 
-From the tmux-wizard repo root:
+From the broadside repo root:
 
 ```bash
-wizard recipe run pr-issue-worktrees --items "issue:5,issue:6,issue:7"
+broadside recipe run pr-issue-worktrees --items "issue:5,issue:6,issue:7"
 ```
 
-> **Note:** Recipe must be in `~/.config/tmux-wizard/recipes/`. Copy built-in:
-> `cp recipes/pr-issue-worktrees.yaml ~/.config/tmux-wizard/recipes/`
+> **Note:** Recipe must be in `~/.config/broadside/recipes/`. Copy built-in:
+> `cp recipes/pr-issue-worktrees.yaml ~/.config/broadside/recipes/`
 
 This will:
 
-1. Create three git worktrees in `.wizard-worktrees/`
+1. Create three git worktrees in `.broadside-worktrees/`
 2. Spawn three tmux panes, one per issue
-3. Each agent sees its `.wizard-task` file with the assigned issue
+3. Each agent sees its `.broadside-task` file with the assigned issue
 
 ### Step 2: Monitor Progress
 
 ```bash
-# Attach to the wizard session
-wizard attach
+# Attach to the broadside session
+broadside attach
 
 # Or check status without attaching
-wizard status
+broadside status
 
 # Wait for all agents to finish
-wizard wait
+broadside wait
 ```
 
 ### Step 3: Review Each PR
@@ -75,13 +75,13 @@ gh pr merge <number> --squash
 
 ```bash
 # Remove worktrees after merging
-rm -rf .wizard-worktrees
+rm -rf .broadside-worktrees
 git worktree prune
 ```
 
 ---
 
-## Agent Instructions (Auto-loaded via .wizard-task)
+## Agent Instructions (Auto-loaded via .broadside-task)
 
 Each agent receives:
 
@@ -120,9 +120,9 @@ Agents should:
 Batch 1 is complete when:
 
 - [ ] All three PRs merged to main
-- [ ] `wizard capture --json | jq .` works
-- [ ] `wizard recipe create` walks through interactive prompts
-- [ ] `wizard launch --filter-has-file package.json` filters correctly
+- [ ] `broadside capture --json | jq .` works
+- [ ] `broadside recipe create` walks through interactive prompts
+- [ ] `broadside launch --filter-has-file package.json` filters correctly
 - [ ] No regressions in existing commands
 
 ---

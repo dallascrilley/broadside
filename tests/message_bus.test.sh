@@ -14,7 +14,7 @@ source "$ROOT_DIR/commands/msg.sh"
 
 cmd_msg publish --topic discoveries --text "Found auth pattern in utils/auth.ts"
 
-MESSAGE_DIR="$HOME/.config/tmux-wizard/message-bus/discoveries"
+MESSAGE_DIR="$HOME/.config/broadside/message-bus/discoveries"
 MESSAGE_FILE="$(ls "$MESSAGE_DIR" | head -1)"
 if [[ -z "$MESSAGE_FILE" ]]; then
   echo "FAIL: message file not created"

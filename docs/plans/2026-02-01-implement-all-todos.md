@@ -16,25 +16,25 @@
 
 | Issue | Feature | Files | Effort |
 |-------|---------|-------|--------|
-| [#20](https://github.com/dallascrilley/tmux-wizard/issues/20) | Test coverage for new commands | `tests/` (new files) | M |
-| [#21](https://github.com/dallascrilley/tmux-wizard/issues/21) | Session resume | `commands/resume.sh` (new), `lib/common.sh`, `launch.sh`, `wizard` | S |
-| [#22](https://github.com/dallascrilley/tmux-wizard/issues/22) | Reduce jq dependency | `lib/common.sh`, `aggregate.sh`, `capture.sh`, `events.sh`, `pipeline.sh` | M |
+| [#20](https://github.com/dallascrilley/broadside/issues/20) | Test coverage for new commands | `tests/` (new files) | M |
+| [#21](https://github.com/dallascrilley/broadside/issues/21) | Session resume | `commands/resume.sh` (new), `lib/common.sh`, `launch.sh`, `broadside` | S |
+| [#22](https://github.com/dallascrilley/broadside/issues/22) | Reduce jq dependency | `lib/common.sh`, `aggregate.sh`, `capture.sh`, `events.sh`, `pipeline.sh` | M |
 
-**Why parallel-safe:** Tests touch only `tests/`. Resume adds a new command file and touches `launch.sh`/`wizard` (untouched by jq reduction). Jq reduction touches `aggregate`/`capture`/`events`/`pipeline` (untouched by resume). The `lib/common.sh` overlap between resume and jq is low-risk: resume adds session detection helpers while jq adds JSON parsing helpers — different sections, additive only.
+**Why parallel-safe:** Tests touch only `tests/`. Resume adds a new command file and touches `launch.sh`/`broadside` (untouched by jq reduction). Jq reduction touches `aggregate`/`capture`/`events`/`pipeline` (untouched by resume). The `lib/common.sh` overlap between resume and jq is low-risk: resume adds session detection helpers while jq adds JSON parsing helpers — different sections, additive only.
 
 ### Coordinator Instructions
 
 #### Step 1: Launch Parallel Agents
 
 ```bash
-wizard recipe run pr-issue-worktrees --items "issue:20,issue:21,issue:22"
+broadside recipe run pr-issue-worktrees --items "issue:20,issue:21,issue:22"
 ```
 
 #### Step 2: Monitor Progress
 
 ```bash
-wizard status --watch
-wizard wait
+broadside status --watch
+broadside wait
 ```
 
 #### Step 3: Review Each PR
@@ -61,7 +61,7 @@ gh pr merge <#22-pr> --squash
 #### Step 5: Cleanup
 
 ```bash
-wizard cleanup
+broadside cleanup
 ```
 
 ---
@@ -70,16 +70,16 @@ wizard cleanup
 
 | Issue | Feature | Files | Effort | Depends On |
 |-------|---------|-------|--------|------------|
-| [#23](https://github.com/dallascrilley/tmux-wizard/issues/23) | Retry/recovery | `lib/common.sh`, `broadcast.sh`, `capture.sh`, `pipeline.sh`, `events.sh` | M | #22 (jq reduction) |
-| [#24](https://github.com/dallascrilley/tmux-wizard/issues/24) | Completion callback | `wait.sh`, `pipeline.sh`, `lib/common.sh`, `wizard` | S | #23 (retry) |
+| [#23](https://github.com/dallascrilley/broadside/issues/23) | Retry/recovery | `lib/common.sh`, `broadcast.sh`, `capture.sh`, `pipeline.sh`, `events.sh` | M | #22 (jq reduction) |
+| [#24](https://github.com/dallascrilley/broadside/issues/24) | Completion callback | `wait.sh`, `pipeline.sh`, `lib/common.sh`, `broadside` | S | #23 (retry) |
 
-**Why sequential:** Both touch `pipeline.sh` and `lib/common.sh`. Retry must land before callback so the callback fires after retries exhaust (not before). Callback also touches `wizard` flag parsing which is simpler to merge after retry is stable.
+**Why sequential:** Both touch `pipeline.sh` and `lib/common.sh`. Retry must land before callback so the callback fires after retries exhaust (not before). Callback also touches `broadside` flag parsing which is simpler to merge after retry is stable.
 
 ### Coordinator Instructions
 
 ```bash
 # After Batch 1 is merged and main is clean:
-wizard recipe run pr-issue-worktrees --items "issue:23,issue:24"
+broadside recipe run pr-issue-worktrees --items "issue:23,issue:24"
 ```
 
 Merge order: #23 (retry) first, then #24 (callback).
@@ -88,7 +88,7 @@ Merge order: #23 (retry) first, then #24 (callback).
 
 ## Agent Instructions
 
-Each agent receives a `.wizard-task` file with the issue number. Agents should:
+Each agent receives a `.broadside-task` file with the issue number. Agents should:
 
 1. Read the issue fully: `gh issue view <n>`
 2. Create feature branch: `feat/<short-name>`
@@ -103,8 +103,8 @@ Each agent receives a `.wizard-task` file with the issue number. Agents should:
 
 - [ ] All 5 PRs merged to main
 - [ ] `./scripts/qa` passes after all merges
-- [ ] `wizard resume` works end-to-end
+- [ ] `broadside resume` works end-to-end
 - [ ] All commands function without jq installed
-- [ ] `wizard broadcast --retries 3` retries on failure
-- [ ] `wizard wait --on-complete "echo done"` fires callback
+- [ ] `broadside broadcast --retries 3` retries on failure
+- [ ] `broadside wait --on-complete "echo done"` fires callback
 - [ ] Test count increases from 18 to 24+

@@ -1,6 +1,6 @@
-# tmux-wizard Refactoring Plan
+# broadside Refactoring Plan
 
-This document outlines a strategy to improve the maintainability, extensibility, and robustness of the `tmux-wizard` codebase.
+This document outlines a strategy to improve the maintainability, extensibility, and robustness of the `broadside` codebase.
 
 ## 1. High-Impact Refactorings (Immediate Priority)
 
@@ -87,7 +87,7 @@ lib/
 ## 6. Verification Plan
 
 ### Tests to Strengthen
-- **JSON Integrity:** `wizard capture | jq .` to verify valid output across all possible AI responses (including emojis/newlines).
+- **JSON Integrity:** `broadside capture | jq .` to verify valid output across all possible AI responses (including emojis/newlines).
 - **Mock Provider:** Create a `mock` provider to test `launch` and `broadcast` without hitting real APIs.
 - **Missing Provider Error Path:** Add a test that verifies a clean error when a provider is unknown or missing required functions.
 - **Layout Stress Test:** Verify `launch --max 16` handles tmux tiling correctly.

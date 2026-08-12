@@ -1,6 +1,6 @@
 # Task Plan Schema (Generic)
 
-This document describes the minimal JSON contract that `wizard plan run` can execute.
+This document describes the minimal JSON contract that `broadside plan run` can execute.
 
 ## Minimal required fields
 
@@ -25,7 +25,7 @@ This document describes the minimal JSON contract that `wizard plan run` can exe
   "worktree": { "base_ref": "origin/main" },
   "sessions": [
     {
-      "session": "wizard-haiku-demo",
+      "session": "broadside-haiku-demo",
       "provider": "claude",
       "model": "haiku",
       "sync": true,
@@ -33,7 +33,7 @@ This document describes the minimal JSON contract that `wizard plan run` can exe
         {
           "id": "bug-123",
           "path": ".worktrees/demo/wt-bug-123",
-          "branch": "wizard/bug-123",
+          "branch": "broadside/bug-123",
           "prompt": "Fix bug #123. Run qa. Open PR."
         }
       ]

@@ -48,14 +48,14 @@ mkdir -p "$BASE_DIR/app-one" "$BASE_DIR/app-two" "$BASE_DIR/app-three"
 cmd_launch "$BASE_DIR" --interactive --no-attach
 
 # Verify session metadata has only 1 directory
-pane_count=$(jq '.directories | length' "$HOME/.config/tmux-wizard/current-session.json")
+pane_count=$(jq '.directories | length' "$HOME/.config/broadside/current-session.json")
 if [[ "$pane_count" -ne 1 ]]; then
   echo "FAIL: expected 1 pane, got $pane_count"
   exit 1
 fi
 
 # Verify the selected dir is app-two
-selected_dir=$(jq -r '.directories[0]' "$HOME/.config/tmux-wizard/current-session.json")
+selected_dir=$(jq -r '.directories[0]' "$HOME/.config/broadside/current-session.json")
 if [[ "$selected_dir" != *"app-two"* ]]; then
   echo "FAIL: expected app-two in pane dir, got $selected_dir"
   exit 1
@@ -64,7 +64,7 @@ fi
 echo "PASS: interactive mode selected correct subset"
 
 # --- Test 2: Interactive mode with no selection dies ---
-rm -f "$TMUX_LOG" "$HOME/.config/tmux-wizard/current-session.json"
+rm -f "$TMUX_LOG" "$HOME/.config/broadside/current-session.json"
 
 # Replace gum stub with one that outputs nothing (user pressed Enter without selecting)
 cat > "$BIN_DIR/gum" <<'GUM_EMPTY'

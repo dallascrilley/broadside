@@ -24,10 +24,10 @@ chmod +x "$BIN_DIR/claude"
 export PATH="$BIN_DIR:$PATH"
 export TMUX_LOG
 export HOME="$TMP_DIR/home"
-export WIZARD_RECIPES_DIR="$HOME/.config/tmux-wizard/recipes"
-mkdir -p "$WIZARD_RECIPES_DIR"
+export BROADSIDE_RECIPES_DIR="$HOME/.config/broadside/recipes"
+mkdir -p "$BROADSIDE_RECIPES_DIR"
 
-cat > "$WIZARD_RECIPES_DIR/empty-model.yaml" <<'RECIPE'
+cat > "$BROADSIDE_RECIPES_DIR/empty-model.yaml" <<'RECIPE'
 name: empty-model
 description: ""
 model:

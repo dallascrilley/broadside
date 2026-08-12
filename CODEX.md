@@ -4,18 +4,18 @@ This file provides guidance to Codex CLI when working with code in this reposito
 
 ## Project Overview
 
-tmux-wizard is a CLI for deploying AI agent instances across multiple directories simultaneously. It supports multiple AI providers including Codex (OpenAI), Claude (Anthropic), Gemini (Google), and OpenCode.
+Broadside is a CLI for deploying AI agent instances across multiple directories simultaneously. It supports multiple AI providers including Codex (OpenAI), Claude (Anthropic), Gemini (Google), and OpenCode.
 
 **Current version:** 1.0.0
 
 ## Quick Architecture Reference
 
-- **Entry point:** `wizard` (main CLI script)
+- **Entry point:** `broadside` (main CLI script)
 - **Core library:** `lib/common.sh` (shared utilities, logging, session management)
 - **Commands:** `commands/*.sh` (one file per subcommand)
-- **Config dir:** `~/.config/tmux-wizard/`
-- **Event log:** `~/.config/tmux-wizard/events.jsonl`
-- **Session state:** `~/.config/tmux-wizard/current-session.json`
+- **Config dir:** `~/.config/broadside/`
+- **Event log:** `~/.config/broadside/events.jsonl`
+- **Session state:** `~/.config/broadside/current-session.json`
 
 ## Available Commands
 
@@ -42,11 +42,11 @@ tmux-wizard is a CLI for deploying AI agent instances across multiple directorie
 
 ```bash
 # Test locally
-./wizard --help
-./wizard launch --help
+./broadside --help
+./broadside launch --help
 
 # Lint
-shellcheck wizard lib/common.sh commands/*.sh
+shellcheck broadside lib/common.sh commands/*.sh
 
 # Install
 ./install.sh
@@ -67,7 +67,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 
 cmd_<name>_usage() {
   cat <<EOF
-Usage: wizard <name> [flags]
+Usage: broadside <name> [flags]
 ...
 EOF
 }
@@ -133,11 +133,11 @@ tests/
 
 Environment variables (all optional):
 
-- `WIZARD_MODEL` — Default model (default: `haiku`)
-- `WIZARD_PROVIDER` — Default provider (default: `claude`)
-- `WIZARD_MAX_PANES` — Maximum panes (default: `8`)
-- `WIZARD_RECIPES_DIR` — Recipe directory
-- `WIZARD_EVENTS_ENABLED` — Enable event logging (default: `true`)
+- `BROADSIDE_MODEL` — Default model (default: `haiku`)
+- `BROADSIDE_PROVIDER` — Default provider (default: `claude`)
+- `BROADSIDE_MAX_PANES` — Maximum panes (default: `8`)
+- `BROADSIDE_RECIPES_DIR` — Recipe directory
+- `BROADSIDE_EVENTS_ENABLED` — Enable event logging (default: `true`)
 
 ## Exit Codes
 
@@ -147,7 +147,7 @@ Environment variables (all optional):
 | 1 | General error |
 | 2 | Invalid usage |
 | 3 | Provider CLI not found |
-| 4 | No wizard session active |
+| 4 | No broadside session active |
 | 5 | Timeout waiting for panes |
 
 ## Useful Commands for Development
@@ -160,7 +160,7 @@ grep -r "TODO" commands/ lib/
 grep -r "^[a-z_]*() {" lib/ commands/
 
 # Check for bashisms
-checkbashisms wizard lib/common.sh commands/*.sh
+checkbashisms broadside lib/common.sh commands/*.sh
 
 # Find hardcoded paths
 grep -r "/Users\|/home" . --exclude-dir=.git

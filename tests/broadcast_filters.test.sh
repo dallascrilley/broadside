@@ -48,7 +48,7 @@ export PANE_DIR_ONE="$TMP_DIR/api-one"
 export PANE_DIR_TWO="$TMP_DIR/web"
 export PANE_DIR_THREE="$TMP_DIR/api-two"
 export HOME="$TMP_DIR/home"
-export WIZARD_SESSION="wizard-test"
+export BROADSIDE_SESSION="broadside-test"
 
 mkdir -p "$HOME"
 

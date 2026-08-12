@@ -1,15 +1,15 @@
 #!/bin/bash
-# wizard inject - Send context to specific panes
+# broadside inject - Send context to specific panes
 
 cmd_inject_usage() {
   cat <<EOF
-${BOLD}wizard inject${NC} - Send context to specific panes
+${BOLD}broadside inject${NC} - Send context to specific panes
 
 ${BOLD}USAGE${NC}
-  wizard inject --pane <n> --text <message>
-  wizard inject --pane <n> --file <path>
-  wizard inject --all --text <message>
-  cat context.txt | wizard inject --pane 2
+  broadside inject --pane <n> --text <message>
+  broadside inject --pane <n> --file <path>
+  broadside inject --all --text <message>
+  cat context.txt | broadside inject --pane 2
 
 ${BOLD}FLAGS${NC}
   --pane <n>          Target pane index (1-based)
@@ -86,7 +86,7 @@ cmd_inject() {
         exit 0
         ;;
       *)
-        die 2 "Unknown flag: $1. Run 'wizard inject --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside inject --help' for usage."
         ;;
     esac
   done
@@ -105,9 +105,9 @@ cmd_inject() {
   fi
   payload=$(_inject_prefix "$payload")
 
-  require_wizard_session
+  require_broadside_session
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
 
   local panes=()
   while IFS= read -r pane; do

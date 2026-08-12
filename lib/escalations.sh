@@ -22,7 +22,7 @@ escalations_write() {
   local file="$ESCALATIONS_DIR/${timestamp}-${session}-pane${pane_label}.md"
 
   cat > "$file" <<EOF
-# Wizard Escalation
+# Broadside Escalation
 
 - Session: $session
 - Pane: $pane_id

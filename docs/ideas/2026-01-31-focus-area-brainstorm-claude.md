@@ -1,4 +1,4 @@
-# tmux-wizard Feature Brainstorm
+# broadside Feature Brainstorm
 
 **Date:** 2026-01-31
 **Focus:** General project improvements (DX, UX, performance, value-adds)
@@ -7,7 +7,7 @@
 
 ## Focus Summary
 
-**Purpose:** tmux-wizard deploys Claude CLI (and other AI providers) across multiple directories simultaneously via tmux panes. It enables parallel AI-powered development workflows.
+**Purpose:** broadside deploys Claude CLI (and other AI providers) across multiple directories simultaneously via tmux panes. It enables parallel AI-powered development workflows.
 
 **Key flows:** Launch panes -> broadcast prompts -> wait for idle -> capture output -> aggregate results. Recipes and plans automate multi-step workflows.
 
@@ -98,7 +98,7 @@
 **Scope:** Create `./scripts/qa` that runs shellcheck on all `.sh` files and executes the test suite. Integrate with CI.
 
 **Implementation steps:**
-1. Create `./scripts/qa` that runs `shellcheck wizard lib/common.sh commands/*.sh`
+1. Create `./scripts/qa` that runs `shellcheck broadside lib/common.sh commands/*.sh`
 2. Add test runner step that executes all `tests/*.test.sh`
 3. Add exit code aggregation (fail if any gate fails)
 4. Support `QA_STRICT=1` and `QA_FAIL_FAST=1` env vars
@@ -126,7 +126,7 @@
 - **Epic:** EPIC-02
 - **Experiment category:** creative
 
-**Scope:** Allow `wizard broadcast` and recipe prompts to use `{{dir}}`, `{{basename}}`, `{{branch}}`, `{{index}}` variables that expand per-pane.
+**Scope:** Allow `broadside broadcast` and recipe prompts to use `{{dir}}`, `{{basename}}`, `{{branch}}`, `{{index}}` variables that expand per-pane.
 
 **Implementation steps:**
 1. Add `expand_template()` function to `lib/common.sh`
@@ -137,7 +137,7 @@
 6. Document template syntax in README
 
 **Acceptance criteria:**
-- [ ] `wizard broadcast --template "Fix tests in {{basename}}"` sends unique prompts per pane
+- [ ] `broadside broadcast --template "Fix tests in {{basename}}"` sends unique prompts per pane
 - [ ] All 4 variables resolve correctly
 - [ ] Non-template broadcasts still use sync mode (no regression)
 - [ ] Recipe prompts support templates
@@ -163,7 +163,7 @@
 - **Epic:** EPIC-02
 - **Experiment category:** creative
 
-**Scope:** New `wizard pipeline` command that chains: launch -> broadcast -> wait -> capture -> aggregate in a single invocation with a declarative spec.
+**Scope:** New `broadside pipeline` command that chains: launch -> broadcast -> wait -> capture -> aggregate in a single invocation with a declarative spec.
 
 **Implementation steps:**
 1. Create `commands/pipeline.sh` with `cmd_pipeline()` and usage
@@ -173,7 +173,7 @@
 5. Emit structured JSON result at the end
 
 **Acceptance criteria:**
-- [ ] `wizard pipeline --dirs ./repos/* --prompt "Run tests" --aggregate summary` works end-to-end
+- [ ] `broadside pipeline --dirs ./repos/* --prompt "Run tests" --aggregate summary` works end-to-end
 - [ ] Each step logs progress to stderr
 - [ ] Pipeline aborts on failure by default; `--on-error continue` overrides
 - [ ] JSON result includes per-pane status and aggregate output
@@ -199,7 +199,7 @@
 - **Epic:** EPIC-03
 - **Experiment category:** moonshot
 
-**Scope:** `wizard launch --changed` auto-detects which directories have uncommitted changes or differ from a base branch, and launches panes only for those.
+**Scope:** `broadside launch --changed` auto-detects which directories have uncommitted changes or differ from a base branch, and launches panes only for those.
 
 **Implementation steps:**
 1. Add `--changed [base]` flag to launch (default base: `main`)
@@ -210,7 +210,7 @@
 6. Support `--changed-uncommitted` variant using `git status`
 
 **Acceptance criteria:**
-- [ ] `wizard launch --changed` only spawns panes for dirs with changes
+- [ ] `broadside launch --changed` only spawns panes for dirs with changes
 - [ ] Works with monorepo structures (maps files to package dirs)
 - [ ] Falls back to normal launch if no changes detected (with warning)
 - [ ] Combines with existing `--filter-*` flags
@@ -236,20 +236,20 @@
 - **Epic:** EPIC-01
 - **Experiment category:** none
 
-**Scope:** Generate shell completion scripts for all wizard commands, subcommands, and flags.
+**Scope:** Generate shell completion scripts for all broadside commands, subcommands, and flags.
 
 **Implementation steps:**
-1. Create `completions/wizard.bash` with `_wizard()` completion function
-2. Create `completions/wizard.zsh` with `_wizard` compdef
-3. Create `completions/wizard.fish` with `complete` commands
-4. Add `wizard completion <shell>` subcommand that prints the completion script
+1. Create `completions/broadside.bash` with `_broadside()` completion function
+2. Create `completions/broadside.zsh` with `_broadside` compdef
+3. Create `completions/broadside.fish` with `complete` commands
+4. Add `broadside completion <shell>` subcommand that prints the completion script
 5. Update `install.sh` to optionally install completions
 6. Document in README
 
 **Acceptance criteria:**
-- [ ] `wizard <TAB>` lists all subcommands
-- [ ] `wizard launch --<TAB>` lists all launch flags
-- [ ] `wizard recipe <TAB>` lists recipe subcommands
+- [ ] `broadside <TAB>` lists all subcommands
+- [ ] `broadside launch --<TAB>` lists all launch flags
+- [ ] `broadside recipe <TAB>` lists recipe subcommands
 - [ ] Works in bash, zsh, and fish
 
 **Test plan:**
@@ -271,16 +271,16 @@
 **Scope:** Add `--dry-run` flag to launch, broadcast, kill, cleanup, and plan commands that shows what would happen without executing.
 
 **Implementation steps:**
-1. Add `WIZARD_DRY_RUN` global variable set by `--dry-run` flag in main `wizard` script
+1. Add `BROADSIDE_DRY_RUN` global variable set by `--dry-run` flag in main `broadside` script
 2. Add `is_dry_run()` helper to `lib/common.sh`
 3. Wrap tmux session creation, key sends, and kills in dry-run guards
 4. Print planned actions to stderr with `[DRY RUN]` prefix
 5. Ensure plan runner respects dry-run (shows worktrees it would create)
 
 **Acceptance criteria:**
-- [ ] `wizard launch --dry-run ./repos/*` shows panes it would create without creating them
-- [ ] `wizard broadcast --dry-run "hello"` shows what would be sent
-- [ ] `wizard kill --dry-run` shows session it would terminate
+- [ ] `broadside launch --dry-run ./repos/*` shows panes it would create without creating them
+- [ ] `broadside broadcast --dry-run "hello"` shows what would be sent
+- [ ] `broadside kill --dry-run` shows session it would terminate
 - [ ] No tmux state is modified during dry-run
 
 **Test plan:**
@@ -299,7 +299,7 @@
 - **Epic:** EPIC-02
 - **Experiment category:** creative
 
-**Scope:** Allow `wizard broadcast` to target specific panes by status (idle/busy), directory pattern, or index.
+**Scope:** Allow `broadside broadcast` to target specific panes by status (idle/busy), directory pattern, or index.
 
 **Implementation steps:**
 1. Add `--only-idle` flag to broadcast (send only to idle panes)
@@ -309,9 +309,9 @@
 5. Re-enable sync after if it was on
 
 **Acceptance criteria:**
-- [ ] `wizard broadcast --only-idle "continue"` skips busy panes
-- [ ] `wizard broadcast --only-dir "api*" "fix the tests"` targets only matching dirs
-- [ ] `wizard broadcast --panes 1,3 "hello"` sends to specific panes only
+- [ ] `broadside broadcast --only-idle "continue"` skips busy panes
+- [ ] `broadside broadcast --only-dir "api*" "fix the tests"` targets only matching dirs
+- [ ] `broadside broadcast --panes 1,3 "hello"` sends to specific panes only
 - [ ] Sync mode restored after selective broadcast
 
 **Test plan:**
@@ -335,7 +335,7 @@
 - **Epic:** EPIC-02
 - **Experiment category:** creative
 
-**Scope:** New `wizard dispatch` command that sends unique prompts to each pane from a file (one prompt per line or JSON mapping).
+**Scope:** New `broadside dispatch` command that sends unique prompts to each pane from a file (one prompt per line or JSON mapping).
 
 **Implementation steps:**
 1. Create `commands/dispatch.sh` with `cmd_dispatch()` and usage
@@ -345,8 +345,8 @@
 5. Log which pane received which prompt
 
 **Acceptance criteria:**
-- [ ] `wizard dispatch --file prompts.txt` sends line 1 to pane 1, line 2 to pane 2, etc.
-- [ ] `wizard dispatch --json map.json` maps by directory path
+- [ ] `broadside dispatch --file prompts.txt` sends line 1 to pane 1, line 2 to pane 2, etc.
+- [ ] `broadside dispatch --json map.json` maps by directory path
 - [ ] Error if prompt count doesn't match pane count (unless `--skip-unmatched`)
 - [ ] Works with current session auto-detection
 
@@ -371,20 +371,20 @@
 - **Epic:** EPIC-03
 - **Experiment category:** none
 
-**Scope:** Emit structured JSON events (one per line) to `~/.config/tmux-wizard/events.jsonl` for all significant operations.
+**Scope:** Emit structured JSON events (one per line) to `~/.config/broadside/events.jsonl` for all significant operations.
 
 **Implementation steps:**
 1. Add `emit_event()` function to `lib/common.sh` that appends JSONL to events file
 2. Define event types: `session.created`, `session.killed`, `broadcast.sent`, `pane.idle`, `pane.exited`, `capture.completed`, `aggregate.completed`
 3. Include timestamp, session name, event type, and event-specific data
-4. Add `wizard events` subcommand to tail/query the log
+4. Add `broadside events` subcommand to tail/query the log
 5. Add `--events-off` global flag to disable
 6. Add log rotation (max 10MB, keep last 3)
 
 **Acceptance criteria:**
 - [ ] All major operations emit JSONL events
-- [ ] `wizard events --tail 20` shows recent events
-- [ ] `wizard events --type broadcast.sent` filters by type
+- [ ] `broadside events --tail 20` shows recent events
+- [ ] `broadside events --type broadcast.sent` filters by type
 - [ ] Events file doesn't grow unbounded (rotation works)
 
 **Test plan:**
@@ -404,12 +404,12 @@ Foundational DX improvements: quality gates, shell completion, and dry-run safet
 ### EPIC-02: Smart Prompt Delivery
 **Children:** IMP-002, IMP-003, IMP-007, IMP-008
 
-The core value proposition of tmux-wizard is sending work to multiple agents. This epic makes prompt delivery flexible: templates, pipelines, conditional targeting, and per-pane dispatch transform broadcast from "same message everywhere" to "right message to right pane."
+The core value proposition of broadside is sending work to multiple agents. This epic makes prompt delivery flexible: templates, pipelines, conditional targeting, and per-pane dispatch transform broadcast from "same message everywhere" to "right message to right pane."
 
 ### EPIC-03: Intelligence & Observability
 **Children:** IMP-004, IMP-009
 
-Make the tool smarter (auto-detect what to launch) and more observable (structured event log). These features move tmux-wizard from manual orchestration toward intelligent automation.
+Make the tool smarter (auto-detect what to launch) and more observable (structured event log). These features move broadside from manual orchestration toward intelligent automation.
 
 ---
 

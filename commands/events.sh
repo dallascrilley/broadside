@@ -1,12 +1,12 @@
 #!/bin/bash
-# wizard events - View structured event log
+# broadside events - View structured event log
 
 cmd_events_usage() {
   cat <<EOF
-${BOLD}wizard events${NC} - View the structured event log
+${BOLD}broadside events${NC} - View the structured event log
 
 ${BOLD}USAGE${NC}
-  wizard events [flags]
+  broadside events [flags]
 
 ${BOLD}FLAGS${NC}
   --tail <n>           Show last N events (default: 20)
@@ -17,8 +17,8 @@ ${BOLD}FLAGS${NC}
   -h, --help           Show this help
 
 ${BOLD}EVENT TYPES${NC}
-  session.created      Wizard session launched
-  session.killed       Wizard session killed
+  session.created      Broadside session launched
+  session.killed       Broadside session killed
   broadcast.sent       Prompt sent to panes
   capture.completed    Pane output captured
   aggregate.completed  Outputs aggregated
@@ -28,11 +28,11 @@ ${BOLD}EVENT TYPES${NC}
   pipeline.completed   Pipeline finished
 
 ${BOLD}EXAMPLES${NC}
-  wizard events                         # Last 20 events
-  wizard events --tail 50               # Last 50 events
-  wizard events --type broadcast.sent   # Only broadcast events
-  wizard events --json                  # Raw JSONL for piping
-  wizard events --clear                 # Clear log
+  broadside events                         # Last 20 events
+  broadside events --tail 50               # Last 50 events
+  broadside events --type broadcast.sent   # Only broadcast events
+  broadside events --json                  # Raw JSONL for piping
+  broadside events --clear                 # Clear log
 EOF
 }
 
@@ -73,7 +73,7 @@ cmd_events() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard events --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside events --help' for usage."
         ;;
       *)
         shift
@@ -82,8 +82,8 @@ cmd_events() {
   done
 
   if [[ "$clear" == "true" ]]; then
-    if [[ -f "$WIZARD_EVENTS_FILE" ]]; then
-      rm -f "$WIZARD_EVENTS_FILE" "${WIZARD_EVENTS_FILE}".{1,2,3}
+    if [[ -f "$BROADSIDE_EVENTS_FILE" ]]; then
+      rm -f "$BROADSIDE_EVENTS_FILE" "${BROADSIDE_EVENTS_FILE}".{1,2,3}
       log_success "Event log cleared"
     else
       log_info "No event log to clear"
@@ -91,7 +91,7 @@ cmd_events() {
     return 0
   fi
 
-  if [[ ! -f "$WIZARD_EVENTS_FILE" ]]; then
+  if [[ ! -f "$BROADSIDE_EVENTS_FILE" ]]; then
     log_info "No events recorded yet"
     return 0
   fi
@@ -99,7 +99,7 @@ cmd_events() {
   local lines
   lines=$(jq -c --arg t "$filter_type" --arg s "$since" \
     'select(( $t == "" or .type == $t) and ($s == "" or .timestamp >= $s))' \
-    "$WIZARD_EVENTS_FILE" | tail -n "$tail_count")
+    "$BROADSIDE_EVENTS_FILE" | tail -n "$tail_count")
 
   if [[ -z "$lines" ]]; then
     log_info "No matching events"

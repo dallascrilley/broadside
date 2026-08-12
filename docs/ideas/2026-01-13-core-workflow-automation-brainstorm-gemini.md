@@ -3,7 +3,7 @@
 ## Focus Summary
 
 **Purpose:**
-`tmux-wizard` currently acts as a powerful "force multiplier" CLI, allowing parallel execution of AI agents. The current focus is to evolve the tool from a raw utility into a robust **Developer Automation Platform**. This involves lowering the barrier to entry for defining workflows (recipes), improving real-time observability (dashboard), and enabling autonomous error handling (self-healing), thereby transforming it from a "command broadcaster" to an "intelligent orchestrator."
+`broadside` currently acts as a powerful "force multiplier" CLI, allowing parallel execution of AI agents. The current focus is to evolve the tool from a raw utility into a robust **Developer Automation Platform**. This involves lowering the barrier to entry for defining workflows (recipes), improving real-time observability (dashboard), and enabling autonomous error handling (self-healing), thereby transforming it from a "command broadcaster" to an "intelligent orchestrator."
 
 **Key Flows:**
 - **Recipe Creation:** Moving from manual YAML editing to interactive generation.
@@ -19,7 +19,7 @@
 
 ## Candidate Brainstorm (Unfiltered)
 
-1.  **Interactive Recipe Builder:** CLI wizard to step users through creating a YAML recipe.
+1.  **Interactive Recipe Builder:** CLI broadside to step users through creating a YAML recipe.
 2.  **Live TUI Dashboard:** A real-time overview of all active panes (Status, Last Output).
 3.  **Self-Healing Workflows:** Automatically retry/fix when an agent encounters an error.
 4.  **Natural Language Recipe Generator:** Use AI to write the recipe YAML from a user description.
@@ -28,7 +28,7 @@
 7.  **Structured JSON Output:** Machine-readable output for pipeline integration.
 8.  **Variable Injection:** Support `{{BRANCH}}`, `{{DATE}}` placeholders in prompts.
 9.  **Global Search:** Grep across all active pane buffers.
-10. **Session Persistence:** Save/Resume wizard sessions across reboots.
+10. **Session Persistence:** Save/Resume broadside sessions across reboots.
 11. **Parallel Throttling:** Limit concurrent active panes to avoid rate limits.
 12. **"Follow Mode":** Interactively broadcast keystrokes to a subset of panes.
 13. **Post-Process Hooks:** Run shell scripts after a recipe completes (e.g., git commit).
@@ -41,12 +41,12 @@
 
 | # | ID | Title | Cat. | Impact | Effort | Exp. | Risk | Novelty | Priority | Targets / Search |
 |---:|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| 1 | FEAT-001 | Interactive Recipe Builder | Conventional | 5 | 2 | 2 | 1 | 2 | 2.50 | `wizard recipe create`, `TUI` |
-| 2 | FEAT-002 | Live TUI Dashboard | Conventional | 5 | 3 | 3 | 2 | 3 | 1.67 | `wizard monitor`, `observability` |
-| 3 | FEAT-003 | Smart Target Filtering | Conventional | 4 | 2 | 2 | 1 | 2 | 2.00 | `wizard launch --filter`, `glob` |
+| 1 | FEAT-001 | Interactive Recipe Builder | Conventional | 5 | 2 | 2 | 1 | 2 | 2.50 | `broadside recipe create`, `TUI` |
+| 2 | FEAT-002 | Live TUI Dashboard | Conventional | 5 | 3 | 3 | 2 | 3 | 1.67 | `broadside monitor`, `observability` |
+| 3 | FEAT-003 | Smart Target Filtering | Conventional | 4 | 2 | 2 | 1 | 2 | 2.00 | `broadside launch --filter`, `glob` |
 | 4 | FEAT-004 | Self-Healing Workflows | Moonshot | 5 | 5 | 5 | 4 | 5 | 1.00 | `auto-fix`, `loop`, `agentic` |
-| 5 | FEAT-005 | Natural Language Recipe Gen | Creative | 4 | 3 | 3 | 2 | 4 | 1.33 | `wizard recipe generate`, `LLM` |
-| 6 | FEAT-006 | Visual Diff Reports | Creative | 4 | 3 | 2 | 2 | 4 | 1.33 | `wizard report`, `html`, `diff` |
+| 5 | FEAT-005 | Natural Language Recipe Gen | Creative | 4 | 3 | 3 | 2 | 4 | 1.33 | `broadside recipe generate`, `LLM` |
+| 6 | FEAT-006 | Visual Diff Reports | Creative | 4 | 3 | 2 | 2 | 4 | 1.33 | `broadside report`, `html`, `diff` |
 | 7 | FEAT-007 | Structured JSON Output | Conventional | 3 | 1 | 2 | 1 | 1 | 3.00 | `json`, `pipeline`, `integration` |
 
 *(Note: Although JSON Output has a higher raw score due to low effort, Recipe Builder is ranked #1 for its strategic value in user adoption.)*
@@ -65,7 +65,7 @@
 Eliminates the friction of manually editing YAML files or remembering the schema. Users can quickly "freeze" a common workflow into a reusable asset without leaving the terminal flow.
 
 **Scope:**
-- **In:** `wizard recipe create` command, TUI prompts for Name, Model, Directory Pattern, and System Prompt. Validation of inputs.
+- **In:** `broadside recipe create` command, TUI prompts for Name, Model, Directory Pattern, and System Prompt. Validation of inputs.
 - **Out:** GUI editor, complex conditional logic editing.
 
 **Implementation Steps:**
@@ -73,14 +73,14 @@ Eliminates the friction of manually editing YAML files or remembering the schema
 2. Implement `read -p` loops or use `gum` (if available, else fallback) to gather inputs.
 3. Validate inputs (ensure name is safe, model is valid).
 4. Generate the YAML content string.
-5. Write to `~/.config/tmux-wizard/recipes/<name>.yaml`.
-6. Print success message with `wizard recipe run <name>` hint.
+5. Write to `~/.config/broadside/recipes/<name>.yaml`.
+6. Print success message with `broadside recipe run <name>` hint.
 
 **Acceptance Criteria:**
-- [ ] Running `wizard recipe create` initiates a Q&A session.
+- [ ] Running `broadside recipe create` initiates a Q&A session.
 - [ ] User can specify Name, Model, and Prompt.
 - [ ] A valid YAML file is created in the config directory.
-- [ ] The new recipe is immediately listed in `wizard recipe list`.
+- [ ] The new recipe is immediately listed in `broadside recipe list`.
 
 **Experiment:** None
 
@@ -96,7 +96,7 @@ Eliminates the friction of manually editing YAML files or remembering the schema
 Provides a "Mission Control" view. Instead of attaching to a chaotic tmux session with 10+ panes, the user sees a clean summary table of which repos are processing, which are done, and the last status line.
 
 **Scope:**
-- **In:** `wizard monitor` command. Table view. Auto-refresh.
+- **In:** `broadside monitor` command. Table view. Auto-refresh.
 - **Out:** Interactive control (killing panes) from the dashboard (v1 is read-only).
 
 **Implementation Steps:**
@@ -107,7 +107,7 @@ Provides a "Mission Control" view. Instead of attaching to a chaotic tmux sessio
 5. Wrap in a `watch` or `while true; sleep 1; clear` loop.
 
 **Acceptance Criteria:**
-- [ ] `wizard monitor` displays a table of all active wizard panes.
+- [ ] `broadside monitor` displays a table of all active broadside panes.
 - [ ] Table columns: ID, Directory, Status (Running/Idle), Last Output.
 - [ ] View updates automatically.
 - [ ] Ctrl+C exits cleanly.
@@ -137,8 +137,8 @@ Prevents wasted tokens and errors by ensuring commands only run on relevant repo
 5. Filter the list of directories before passing to the tmux loop.
 
 **Acceptance Criteria:**
-- [ ] `wizard launch --filter-has-file package.json` skips non-JS folders.
-- [ ] `wizard launch --filter-branch main` only targets main branch repos.
+- [ ] `broadside launch --filter-has-file package.json` skips non-JS folders.
+- [ ] `broadside launch --filter-branch main` only targets main branch repos.
 - [ ] Launch summary shows how many directories were skipped.
 
 **Experiment:** None
@@ -191,18 +191,18 @@ Transforms the tool from "fire and forget" to "fire and ensure". If a command fa
 Lowers the barrier to entry significantly. Users don't need to know how to structure the YAML or write the perfect system prompt; they just describe their intent.
 
 **Scope:**
-- **In:** `wizard recipe generate "<intent>"`. Calls LLM to produce YAML.
+- **In:** `broadside recipe generate "<intent>"`. Calls LLM to produce YAML.
 - **Out:** Direct execution (it should save to file for review first).
 
 **Implementation Steps:**
 1. Create `commands/recipe_generate.sh`.
-2. Construct a meta-prompt: "You are an expert at writing tmux-wizard recipes. Output valid YAML..."
+2. Construct a meta-prompt: "You are an expert at writing broadside recipes. Output valid YAML..."
 3. Call `claude` (or configured model) with the user's intent.
 4. Extract the YAML block from the response.
-5. Save to `~/.config/tmux-wizard/recipes/generated-<timestamp>.yaml`.
+5. Save to `~/.config/broadside/recipes/generated-<timestamp>.yaml`.
 
 **Acceptance Criteria:**
-- [ ] `wizard recipe generate "Check for secrets"` creates a valid YAML file.
+- [ ] `broadside recipe generate "Check for secrets"` creates a valid YAML file.
 - [ ] The generated recipe includes a relevant system prompt for the agent.
 - [ ] The generated recipe has a descriptive name and description.
 
@@ -224,7 +224,7 @@ Lowers the barrier to entry significantly. Users don't need to know how to struc
 Reading terminal output from 10 repos is hard. A visual HTML report showing "Before vs After" for changed files allows rapid review of bulk AI changes.
 
 **Scope:**
-- **In:** `wizard report --diff`. Generates static HTML.
+- **In:** `broadside report --diff`. Generates static HTML.
 - **Out:** Hosting the report. Interactive IDE integration.
 
 **Implementation Steps:**
@@ -235,7 +235,7 @@ Reading terminal output from 10 repos is hard. A visual HTML report showing "Bef
 5. Open the HTML file in the default browser.
 
 **Acceptance Criteria:**
-- [ ] `wizard report` generates an `index.html` file.
+- [ ] `broadside report` generates an `index.html` file.
 - [ ] Report lists all modified files across all managed repos.
 - [ ] Clicking a file shows the diff.
 - [ ] Zero changes results in an "All clean" message.
@@ -255,7 +255,7 @@ Reading terminal output from 10 repos is hard. A visual HTML report showing "Bef
 **Area:** backend
 
 **User Value:**
-Enables `tmux-wizard` to be a step in a larger CI/CD or automation pipeline. Other tools can parse the results of the mass-agent execution.
+Enables `broadside` to be a step in a larger CI/CD or automation pipeline. Other tools can parse the results of the mass-agent execution.
 
 **Scope:**
 - **In:** `--json` flag for `capture` and `aggregate`.
@@ -268,7 +268,7 @@ Enables `tmux-wizard` to be a step in a larger CI/CD or automation pipeline. Oth
 4. Use `jq` (if available) or careful string formatting to ensure valid JSON.
 
 **Acceptance Criteria:**
-- [ ] `wizard capture --json` outputs valid JSON.
+- [ ] `broadside capture --json` outputs valid JSON.
 - [ ] Output can be piped to `jq .[0].output`.
 - [ ] Special characters in output are correctly escaped.
 

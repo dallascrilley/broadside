@@ -1,16 +1,16 @@
 #!/bin/bash
-# wizard aggregate - Combine outputs into summary
+# broadside aggregate - Combine outputs into summary
 
 cmd_aggregate_usage() {
   cat <<EOF
-${BOLD}wizard aggregate${NC} - Combine pane outputs into summary
+${BOLD}broadside aggregate${NC} - Combine pane outputs into summary
 
 ${BOLD}USAGE${NC}
-  wizard aggregate [flags]
+  broadside aggregate [flags]
 
 ${BOLD}FLAGS${NC}
   -f, --format <fmt>   Output format: summary, diff, concat (default: summary)
-  -i, --input <dir>    Input directory (default: latest wizard-output)
+  -i, --input <dir>    Input directory (default: latest broadside-output)
   -o, --output <file>  Output file (default: stdout)
   --json               Output as JSON array
   -h, --help           Show this help
@@ -21,18 +21,18 @@ ${BOLD}FORMATS${NC}
   concat     Simple concatenation with headers
 
 ${BOLD}EXAMPLES${NC}
-  wizard aggregate                              # Summarize latest capture
-  wizard aggregate --format diff                # Show differences
-  wizard aggregate -i ./wizard-output/20240115  # From specific capture
-  wizard aggregate -o summary.md                # Save to file
-  wizard aggregate --json                       # Output as JSON array
+  broadside aggregate                              # Summarize latest capture
+  broadside aggregate --format diff                # Show differences
+  broadside aggregate -i ./broadside-output/20240115  # From specific capture
+  broadside aggregate -o summary.md                # Save to file
+  broadside aggregate --json                       # Output as JSON array
 
 ${BOLD}JSON OUTPUT${NC}
   When using --json, outputs:
     [ { "dir": "/path", "status": "success", "output": "..." }, ... ]
 
 ${BOLD}NOTES${NC}
-  Run 'wizard capture' first to collect output from panes.
+  Run 'broadside capture' first to collect output from panes.
   The 'summary' format uses Claude to analyze the outputs.
 EOF
 }
@@ -67,7 +67,7 @@ cmd_aggregate() {
         shift
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard aggregate --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside aggregate --help' for usage."
         ;;
       *)
         shift
@@ -85,10 +85,10 @@ cmd_aggregate() {
 
   # Find input directory
   if [[ -z "$input_dir" ]]; then
-    # Find latest wizard-output directory
-    input_dir=$(find ./wizard-output -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r | head -1)
+    # Find latest broadside-output directory
+    input_dir=$(find ./broadside-output -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r | head -1)
     if [[ -z "$input_dir" ]]; then
-      die 1 "No captured output found. Run 'wizard capture' first."
+      die 1 "No captured output found. Run 'broadside capture' first."
     fi
   fi
 

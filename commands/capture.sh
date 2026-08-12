@@ -1,15 +1,15 @@
 #!/bin/bash
-# wizard capture - Capture output from all panes
+# broadside capture - Capture output from all panes
 
 cmd_capture_usage() {
   cat <<EOF
-${BOLD}wizard capture${NC} - Capture output from all Claude panes
+${BOLD}broadside capture${NC} - Capture output from all Claude panes
 
 ${BOLD}USAGE${NC}
-  wizard capture [flags]
+  broadside capture [flags]
 
 ${BOLD}FLAGS${NC}
-  -o, --output <dir>   Output directory (default: ./wizard-output/<timestamp>)
+  -o, --output <dir>   Output directory (default: ./broadside-output/<timestamp>)
   -l, --lines <n>      Lines of scrollback to capture (default: 1000)
   --watch              Continuously capture (every 5s)
   --stdout             Print to stdout instead of files
@@ -18,11 +18,11 @@ ${BOLD}FLAGS${NC}
   -h, --help           Show this help
 
 ${BOLD}EXAMPLES${NC}
-  wizard capture                       # Capture to ./wizard-output/
-  wizard capture -o ./results          # Capture to ./results/
-  wizard capture --stdout              # Print all output to terminal
-  wizard capture --json                # Output as JSON array
-  wizard capture --watch               # Continuous capture
+  broadside capture                       # Capture to ./broadside-output/
+  broadside capture -o ./results          # Capture to ./results/
+  broadside capture --stdout              # Print all output to terminal
+  broadside capture --json                # Output as JSON array
+  broadside capture --watch               # Continuous capture
 
 ${BOLD}OUTPUT${NC}
   Creates one file per pane: <directory-name>.txt
@@ -78,7 +78,7 @@ cmd_capture() {
         shift 2
         ;;
       -*)
-        die 2 "Unknown flag: $1. Run 'wizard capture --help' for usage."
+        die 2 "Unknown flag: $1. Run 'broadside capture --help' for usage."
         ;;
       *)
         shift
@@ -86,13 +86,13 @@ cmd_capture() {
     esac
   done
 
-  require_wizard_session
+  require_broadside_session
   local session
-  session=$(get_wizard_session)
+  session=$(get_broadside_session)
 
   # Set default output dir
   if [[ -z "$output_dir" ]] && [[ "$to_stdout" != "true" ]]; then
-    output_dir="./wizard-output/$(date +%Y%m%d-%H%M%S)"
+    output_dir="./broadside-output/$(date +%Y%m%d-%H%M%S)"
   fi
 
   # Create output dir
@@ -155,7 +155,7 @@ cmd_capture() {
       else
         local outfile="$output_dir/${dir_name}.txt"
         {
-          echo "# Wizard Capture"
+          echo "# Broadside Capture"
           echo "# Directory: $pane_path"
           echo "# Captured: $(date -Iseconds)"
           echo "# Session: $session"
@@ -192,6 +192,6 @@ cmd_capture() {
   if [[ "$to_stdout" != "true" ]]; then
     echo ""
     echo -e "  ${DIM}View outputs:${NC} ls $output_dir/"
-    echo -e "  ${DIM}Aggregate:${NC}   wizard aggregate -o $output_dir"
+    echo -e "  ${DIM}Aggregate:${NC}   broadside aggregate -o $output_dir"
   fi
 }
