@@ -203,8 +203,6 @@ cmd_plan() {
       ;;
   esac
 
-  command -v git &>/dev/null || die 1 "git not found. Install git to use broadside plan."
-
   local plan_file=""
   local no_prompts=false
   PLAN_FORCE=false
@@ -236,6 +234,10 @@ cmd_plan() {
         ;;
     esac
   done
+
+  # Dependency checks run after flag parsing so that `plan run --help` prints
+  # help instead of failing on a missing dependency.
+  command -v git &>/dev/null || die 1 "git not found. Install git to use broadside plan."
 
   local repo_root
   repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || die 1 "Not in a git repository."
@@ -358,7 +360,7 @@ cmd_plan() {
       fi
     done
 
-    _plan_launch_session "$session_name" "$provider" "$model" "$sync" "${dirs[@]}"
+    _plan_launch_session "$session_name" "$provider" "$model" "$sync" "${dirs[@]+"${dirs[@]}"}"
 
     if [[ "$no_prompts" == "false" ]]; then
       local panes=()
