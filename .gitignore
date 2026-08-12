@@ -1,2 +1,3 @@
 .broadside-worktrees/*
 tmux-client-*.log
+.claude/settings.local.json
