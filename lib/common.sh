@@ -117,23 +117,54 @@ get_pane_info() {
   tmux list-panes -t "$session" -F '#{pane_id}|#{pane_current_path}|#{pane_active}|#{pane_pid}'
 }
 
+# Directories broadside itself creates in the launch root. They are artifacts,
+# not projects, so enumeration must skip them - otherwise `capture` followed by
+# `launch` in the same directory spawns a pane for ./broadside-output.
+# Override with BROADSIDE_EXCLUDE_DIRS (space-separated basenames).
+BROADSIDE_DEFAULT_EXCLUDE_DIRS="broadside-output"
+
+# Is this directory a broadside artifact rather than a project?
+# Usage: is_excluded_dir <path>
+is_excluded_dir() {
+  local name
+  name=$(basename "$1")
+  # Dotfile directories are never projects.
+  case "$name" in
+    .*) return 0 ;;
+  esac
+  local excluded
+  for excluded in ${BROADSIDE_EXCLUDE_DIRS:-$BROADSIDE_DEFAULT_EXCLUDE_DIRS}; do
+    [[ "$name" == "$excluded" ]] && return 0
+  done
+  return 1
+}
+
 # Expand glob patterns to directories
 expand_pattern() {
   local base_dir=$1
   local pattern=$2
+  local candidates=()
+  local d
 
   if [[ -z "$pattern" || "$pattern" == "*" ]]; then
     # Default: immediate subdirectories (mindepth 1 excludes base dir)
-    find "$base_dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | sort
+    while IFS= read -r d; do
+      [[ -n "$d" ]] && candidates+=("$d")
+    done < <(find "$base_dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*')
   else
     # Glob pattern
-    local expanded=()
     cd "$base_dir" >/dev/null 2>&1 || return 1
     for d in $pattern; do
-      [[ -d "$d" ]] && expanded+=("$base_dir/$d")
+      [[ -d "$d" ]] && candidates+=("$base_dir/$d")
     done
-    printf '%s\n' "${expanded[@]}" | sort
   fi
+
+  local kept=()
+  for d in "${candidates[@]+"${candidates[@]}"}"; do
+    is_excluded_dir "$d" || kept+=("$d")
+  done
+
+  printf '%s\n' "${kept[@]+"${kept[@]}"}" | sort
 }
 
 # Interactive TUI directory selector (gum -> fzf fallback)
@@ -160,7 +191,7 @@ tui_select_dirs() {
   _has_duplicate_labels() {
     local count unique_count
     count=${#labels[@]}
-    unique_count=$(printf '%s\n' "${labels[@]}" | sort -u | wc -l | tr -d ' ')
+    unique_count=$(printf '%s\n' "${labels[@]+"${labels[@]}"}" | sort -u | wc -l | tr -d ' ')
     [[ "$unique_count" -lt "$count" ]]
   }
 
@@ -174,10 +205,10 @@ tui_select_dirs() {
   local selected_labels=""
 
   if command -v gum >/dev/null 2>&1; then
-    selected_labels=$(printf '%s\n' "${labels[@]}" | \
+    selected_labels=$(printf '%s\n' "${labels[@]+"${labels[@]}"}" | \
       gum choose --no-limit --header "Select directories (Space=toggle, Enter=confirm)") || true
   elif command -v fzf >/dev/null 2>&1; then
-    selected_labels=$(printf '%s\n' "${labels[@]}" | \
+    selected_labels=$(printf '%s\n' "${labels[@]+"${labels[@]}"}" | \
       fzf --multi --header "Tab=toggle, Enter=confirm") || true
   else
     die 3 "Interactive mode requires 'gum' or 'fzf'. Install one: brew install gum  OR  brew install fzf"
