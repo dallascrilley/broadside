@@ -336,6 +336,12 @@ cmd_launch() {
     for dir in "${dirs[@]+"${dirs[@]}"}"; do
       log_dry_run "  Pane: $(basename "$dir") ($dir)"
     done
+    # Same closing banner pipeline and recipe print. Without it the only
+    # preview-only wording came from the missing-provider warning above, so a
+    # machine that already has the provider installed got no explicit signal
+    # that nothing ran.
+    echo ""
+    log_warn "Preview only - nothing was executed. Re-run without --dry-run to launch."
     return 0
   fi
 

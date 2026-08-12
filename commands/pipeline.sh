@@ -418,6 +418,16 @@ cmd_pipeline() {
 
   echo ""
   echo -e "${GREEN}${BOLD}Pipeline complete${NC}"
-  [[ -n "$output_dir" ]] && echo -e "  ${DIM}Output:${NC} $output_dir"
-  [[ "$keep_session" == "true" ]] && echo -e "  ${DIM}Session:${NC} $session (kept alive)"
+  # These two lines are cosmetic and conditional. As trailing `[[ ]] && ...`
+  # short-circuits they leaked their own false status out as the function's
+  # return value, so a fully successful run without --keep-session exited 1
+  # after printing "Pipeline complete". Keep them as `if` blocks and return
+  # explicitly so the exit code reflects the run, not the last banner line.
+  if [[ -n "$output_dir" ]]; then
+    echo -e "  ${DIM}Output:${NC} $output_dir"
+  fi
+  if [[ "$keep_session" == "true" ]]; then
+    echo -e "  ${DIM}Session:${NC} $session (kept alive)"
+  fi
+  return 0
 }
