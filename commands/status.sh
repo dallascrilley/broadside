@@ -117,7 +117,7 @@ cmd_status() {
 
     if [[ "$json_output" == "true" ]]; then
       local panes_json
-      panes_json=$(printf '%s\n' "${json_pane_items[@]}" | jq -s '.')
+      panes_json=$(printf '%s\n' "${json_pane_items[@]+"${json_pane_items[@]}"}" | jq -s '.')
       jq -n -c \
         --arg session "$session" \
         --argjson total "$total" \

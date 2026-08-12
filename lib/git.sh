@@ -43,7 +43,7 @@ _files_to_dirs() {
   done <<< "$files"
 
   # Dedup and sort
-  printf '%s\n' "${dirs[@]}" | sort -u
+  printf '%s\n' "${dirs[@]+"${dirs[@]}"}" | sort -u
 }
 
 # Filter checks for launch command
@@ -88,7 +88,7 @@ check_all_filters() {
   done
 
   # Check file filters (AND logic)
-  for file in "${files[@]}"; do
+  for file in "${files[@]+"${files[@]}"}"; do
     if ! check_filter_has_file "$dir" "$file"; then
       return 1
     fi
@@ -97,7 +97,7 @@ check_all_filters() {
   # Check branch filters (OR logic - directory must be on any one of the specified branches)
   if [[ ${#branches[@]} -gt 0 ]]; then
     local branch_match=false
-    for branch in "${branches[@]}"; do
+    for branch in "${branches[@]+"${branches[@]}"}"; do
       if check_filter_branch "$dir" "$branch"; then
         branch_match=true
         break

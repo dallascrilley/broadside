@@ -124,7 +124,7 @@ cmd_inject() {
     tmux setw -t "$session" synchronize-panes off 2>/dev/null
 
     local pane_id
-    for pane_id in "${panes[@]}"; do
+    for pane_id in "${panes[@]+"${panes[@]}"}"; do
       _inject_send_to_pane "$pane_id" "$payload"
     done
 

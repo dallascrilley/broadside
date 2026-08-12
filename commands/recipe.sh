@@ -466,7 +466,7 @@ recipe_run() {
   local script_dir
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
   source "$script_dir/commands/launch.sh"
-  cmd_launch "${launch_args[@]}"
+  cmd_launch "${launch_args[@]+"${launch_args[@]}"}"
 
   if [[ "$worktrees_enabled" == "true" ]]; then
     recipe_warn_missing_worktree_panes "$directory"
@@ -644,7 +644,7 @@ recipe_run_stages() {
   local script_dir
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
   source "$script_dir/commands/launch.sh"
-  cmd_launch "${launch_args[@]}"
+  cmd_launch "${launch_args[@]+"${launch_args[@]}"}"
 
   local session
   session=$(get_broadside_session)
@@ -722,7 +722,7 @@ recipe_run_stages() {
       status=$(metrics_classify_output "$output")
       local index=1
       local line
-      for line in "${pane_map[@]}"; do
+      for line in "${pane_map[@]+"${pane_map[@]}"}"; do
         local pane_dir="${line#*|}"
         if [[ "$pane_dir" == "$dir" ]]; then
           prev_results="${prev_results}${index} ${status}\n"
@@ -795,7 +795,7 @@ recipe_compose() {
   fi
 
   local stage
-  for stage in "${stages[@]}"; do
+  for stage in "${stages[@]+"${stages[@]}"}"; do
     [[ -f "$RECIPES_DIR/${stage}.yaml" ]] || die 1 "Recipe not found: $stage"
   done
 
@@ -806,7 +806,7 @@ name: $save_name
 description: ""
 stages:
 EOF
-    for stage in "${stages[@]}"; do
+    for stage in "${stages[@]+"${stages[@]}"}"; do
       echo "  - $stage" >> "$out_file"
     done
     echo "on_error: $on_error" >> "$out_file"
@@ -832,7 +832,7 @@ EOF
   fi
 
   local idx=0
-  for stage in "${stages[@]}"; do
+  for stage in "${stages[@]+"${stages[@]}"}"; do
     idx=$((idx + 1))
     if [[ "$new_session" == "true" || $idx -eq 1 ]]; then
       recipe_run --yes --no-attach "$stage"

@@ -298,7 +298,7 @@ cmd_pipeline() {
     capture_args+=("--output" "$output_dir")
   fi
   [[ "$retries" -gt 0 ]] && capture_args+=("--retries" "$retries")
-  if ! _run_broadside capture "${capture_args[@]}" 2>&1; then
+  if ! _run_broadside capture "${capture_args[@]+"${capture_args[@]}"}" 2>&1; then
     _pipeline_fail "capture" "Failed to capture output"
   fi
 

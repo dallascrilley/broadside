@@ -194,9 +194,9 @@ cmd_msg_subscribe() {
   local sorted=()
   while IFS= read -r file; do
     [[ -n "$file" ]] && sorted+=("$file")
-  done < <(printf '%s\n' "${files[@]}" | sort)
+  done < <(printf '%s\n' "${files[@]+"${files[@]}"}" | sort)
 
-  for file in "${sorted[@]}"; do
+  for file in "${sorted[@]+"${sorted[@]}"}"; do
     local name
     name=$(basename "$file")
     local timestamp="${name%%-*}"

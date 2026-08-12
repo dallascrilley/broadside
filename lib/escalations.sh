@@ -56,7 +56,7 @@ escalations_list() {
 
   local count=0
   local file
-  for file in "${files[@]}"; do
+  for file in "${files[@]+"${files[@]}"}"; do
     count=$((count + 1))
     [[ $count -le $limit ]] || break
     local title

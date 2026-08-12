@@ -75,7 +75,7 @@ _test_discover() {
 }
 
 # Bash 3.x compatible - no namerefs. Test IDs are passed as trailing args:
-#   _test_partition "$pane_count" "$run_dir" "${tests[@]}"
+#   _test_partition "$pane_count" "$run_dir" "${tests[@]+"${tests[@]}"}"
 _test_partition() {
   local pane_count=$1
   local run_dir=$2
@@ -437,7 +437,7 @@ cmd_test_run() {
   echo "$runner" > "$run_dir/runner"
   echo "$run_dir" > "$CONFIG_DIR/last-test-run"
 
-  _test_partition "$pane_count" "$run_dir" "${tests[@]}"
+  _test_partition "$pane_count" "$run_dir" "${tests[@]+"${tests[@]}"}"
 
   if [[ -z "$session_name" ]]; then
     local base
